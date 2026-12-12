@@ -20,7 +20,6 @@ package net.ccbluex.liquidbounce.features.module
 
 import net.ccbluex.liquidbounce.config.OptionalInclusion
 import net.ccbluex.liquidbounce.config.types.list.Tagged
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.minecraft.resources.Identifier
 
 /**
@@ -28,7 +27,6 @@ import net.minecraft.resources.Identifier
  * add-on's jar. Not Minecraft's `assets/`: those are visible to anything inspecting the loaded resource packs.
  * The built-in categories have their icons in the theme instead.
  */
-@AddonApi
 class ModuleCategory @JvmOverloads constructor(
     override val tag: String,
     val inclusionGroup: OptionalInclusion? = null,

@@ -16,21 +16,15 @@
  * You should have received a copy of the GNU General Public License
  * along with LiquidBounce. If not, see <https://www.gnu.org/licenses/>.
  */
-
 package net.ccbluex.liquidbounce.utils.inventory
 
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
-import net.ccbluex.liquidbounce.api.core.ioScope
 import net.ccbluex.liquidbounce.event.EventListener
-import net.ccbluex.liquidbounce.event.EventManager
-import net.ccbluex.liquidbounce.event.events.ClientPlayerInventoryEvent
 import net.ccbluex.liquidbounce.event.events.DisconnectEvent
 import net.ccbluex.liquidbounce.event.events.PacketEvent
 import net.ccbluex.liquidbounce.event.events.ScreenEvent
 import net.ccbluex.liquidbounce.event.handler
 import net.ccbluex.liquidbounce.features.module.MinecraftShortcuts
-import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.game.PlayerInventoryData
 import net.ccbluex.liquidbounce.utils.network.isC2SContainerPacket
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
@@ -41,19 +35,10 @@ import net.minecraft.world.item.ItemStack
 object EnderChestInventoryTracker : MinecraftShortcuts, EventListener {
 
     private val DEFAULT = Array(27) { ItemStack.EMPTY }.asList()
-
     private val flow = MutableStateFlow(DEFAULT)
+
     @Volatile
     private var isInEnderChestScreen = false
-
-    init {
-        ioScope.launch {
-            flow.collect {
-                val player = mc.player ?: return@collect
-                EventManager.callEvent(ClientPlayerInventoryEvent(PlayerInventoryData.fromPlayer(player)))
-            }
-        }
-    }
 
     val stacks: List<ItemStack> get() = flow.value
 

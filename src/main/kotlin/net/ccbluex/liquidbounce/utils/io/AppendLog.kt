@@ -18,39 +18,38 @@
  */
 package net.ccbluex.liquidbounce.utils.io
 
-import okio.BufferedSink
-import okio.appendingSink
-import okio.buffer
+import java.io.BufferedWriter
 import java.io.File
+import java.io.FileOutputStream
+import java.io.OutputStreamWriter
 
-/**
- * Appends to [file] through one open handle, taken on the first write and kept until [close].
- *
- * Every write is flushed, so the file can be read while it grows. A write that loses the race
- * against [close] is dropped instead of throwing.
- */
 class AppendLog(private val file: File) : AutoCloseable {
 
-    private var sink: BufferedSink? = null
+    private var writer: BufferedWriter? = null
     private var closed = false
 
     @Synchronized
-    fun append(block: BufferedSink.() -> Unit) {
+    fun append(block: BufferedWriter.() -> Unit) {
         if (closed) {
             return
         }
 
-        val opened = sink ?: file.appendingSink().buffer().also { sink = it }
+        val opened = writer ?: OutputStreamWriter(FileOutputStream(file, true), Charsets.UTF_8)
+            .buffered()
+            .also { writer = it }
         opened.block()
         opened.flush()
     }
 
-    fun appendLine(line: String) = append { writeUtf8(line).writeByte('\n'.code) }
+    fun appendLine(line: String) = append {
+        write(line)
+        write('\n'.code)
+    }
 
     @Synchronized
     override fun close() {
         closed = true
-        sink?.close()
+        writer?.close()
     }
 
 }

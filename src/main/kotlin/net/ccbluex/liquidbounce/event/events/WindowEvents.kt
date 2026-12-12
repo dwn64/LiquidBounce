@@ -16,15 +16,12 @@
  * You should have received a copy of the GNU General Public License
  * along with LiquidBounce. If not, see <https://www.gnu.org/licenses/>.
  */
-
 package net.ccbluex.liquidbounce.event.events
 
 import com.mojang.blaze3d.platform.InputConstants
 import net.ccbluex.liquidbounce.annotations.Tag
 import net.ccbluex.liquidbounce.event.CancellableEvent
 import net.ccbluex.liquidbounce.event.Event
-import net.ccbluex.liquidbounce.features.addon.AddonApi
-import net.ccbluex.liquidbounce.integration.interop.protocol.event.WebSocketEvent
 import net.minecraft.client.gui.screens.Screen
 
 @Tag("windowResize")
@@ -33,11 +30,9 @@ class WindowResizeEvent(val width: Int, val height: Int) : Event()
 @Tag("frameBufferResize")
 class FramebufferResizeEvent(val width: Int, val height: Int) : Event()
 
-@AddonApi
 @Tag("windowTitle")
 class WindowTitleEvent(val title: StringBuilder) : Event()
 
-@AddonApi
 @Tag("mouseButton")
 class MouseButtonEvent(
     val key: InputConstants.Key,
@@ -45,7 +40,7 @@ class MouseButtonEvent(
     val action: Int,
     val mods: Int,
     val screen: Screen? = null
-) : Event(), WebSocketEvent {
+) : Event() {
     val isPressed: Boolean get() = action == InputConstants.PRESS
     val isReleased: Boolean get() = action == InputConstants.RELEASE
 
@@ -67,7 +62,6 @@ class MouseScrollInHotbarEvent(val speed: Int) : CancellableEvent()
 @Tag("mouseCursor")
 class MouseCursorEvent(val x: Double, val y: Double) : Event()
 
-@AddonApi
 @Tag("keyboardKey")
 class KeyboardKeyEvent(
     val key: InputConstants.Key,
@@ -76,11 +70,11 @@ class KeyboardKeyEvent(
     val action: Int,
     val mods: Int,
     val screen: Screen? = null
-) : Event(), WebSocketEvent {
+) : Event() {
     val isPressed: Boolean get() = action == InputConstants.PRESS
     val isReleased: Boolean get() = action == InputConstants.RELEASE
     val isRepeat: Boolean get() = action == InputConstants.REPEAT
 }
 
 @Tag("keyboardChar")
-class KeyboardCharEvent(val codePoint: Int) : Event(), WebSocketEvent
+class KeyboardCharEvent(val codePoint: Int) : Event()

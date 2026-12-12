@@ -50,14 +50,13 @@ import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.resources.Identifier
 import net.minecraft.util.ARGB
 import net.minecraft.util.Util
-import okio.BufferedSource
-import okio.buffer
-import okio.source
 import org.lwjgl.system.MemoryUtil
 import java.awt.image.BufferedImage
 import java.awt.image.DataBufferInt
 import java.awt.image.SinglePixelPackedSampleModel
+import java.io.BufferedInputStream
 import java.io.File
+import java.io.FilterInputStream
 import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.IntBuffer
@@ -459,17 +458,22 @@ fun NativeImage.registerTexture(identifier: Identifier): AbstractTexture {
  */
 inline fun InputStream.readNativeImage(): NativeImage = NativeImage.read(this)
 
-/**
- * Read and close source. Accepts JPEG and PNG.
- */
-fun BufferedSource.readNativeImage(): NativeImage =
-    use { source -> source.ensurePngOrConvertJpeg().inputStream().readNativeImage() }
+fun InputStream.readImage(): NativeImage {
+    val buffered = if (this is BufferedInputStream) this else BufferedInputStream(this)
+    return buffered.use { stream ->
+        val png = stream.ensurePngOrConvertJpeg()
+        if (png === stream) {
+            NativeImage.read(object : FilterInputStream(stream) {
+                override fun close() = Unit
+            })
+        } else {
+            png.readNativeImage()
+        }
+    }
+}
 
-/**
- * Read from file. Accepts JPEG and PNG.
- */
 fun File.readNativeImage(): NativeImage =
-    this.source().buffer().readNativeImage()
+    inputStream().readImage()
 
 inline fun NativeImage.asTexture(
     name: String = "Texture NativeImage@${this.hashCode().toString(16)} (${this.width}x${this.height})",

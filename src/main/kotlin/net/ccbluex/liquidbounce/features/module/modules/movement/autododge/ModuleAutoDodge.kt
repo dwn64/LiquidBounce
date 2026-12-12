@@ -20,11 +20,8 @@
 
 package net.ccbluex.liquidbounce.features.module.modules.movement.autododge
 
-import net.ccbluex.agent.math.AABB
-import net.ccbluex.agent.simulation.PlayerSimulation
-import net.ccbluex.agent.simulation.SimulatedArrow
-import net.ccbluex.agent.v26_3.toAgent
-import net.ccbluex.agent.v26_3.toMinecraft
+import net.ccbluex.liquidbounce.utils.entity.simulation.PlayerSimulation
+import net.ccbluex.liquidbounce.utils.entity.simulation.SimulatedArrow
 import net.ccbluex.fastutil.mapToArray
 import net.ccbluex.liquidbounce.config.types.group.ToggleableValueGroup
 import net.ccbluex.liquidbounce.config.types.list.Tagged
@@ -47,6 +44,7 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.projectile.arrow.Arrow
 import net.minecraft.world.entity.projectile.arrow.SpectralArrow
 import net.minecraft.world.entity.projectile.arrow.ThrownTrident
+import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 
 object ModuleAutoDodge : ClientModule("AutoDodge", ModuleCategories.COMBAT) {
@@ -121,7 +119,7 @@ object ModuleAutoDodge : ClientModule("AutoDodge", ModuleCategories.COMBAT) {
         hitboxExpansion: Double = 0.7,
     ): HitInfo? {
         val simulatedArrows = arrows.mapToArray {
-            SimulatedArrow(it.level().toAgent(), it.position().toAgent(), it.deltaMovement.toAgent(), false)
+            SimulatedArrow(it.level(), it.position(), it.deltaMovement, false)
         }
 
         for (i in 0 until maxTicks) {
@@ -142,13 +140,13 @@ object ModuleAutoDodge : ClientModule("AutoDodge", ModuleCategories.COMBAT) {
                         .move(simulatedPlayer.predictedPos)
                 val raycastResult = playerHitBox.clip(lastPos, arrow.pos)
 
-                raycastResult?.let { hitPos ->
+                if (raycastResult.isPresent) {
                     return HitInfo(
                         i,
                         arrows[arrowIndex],
-                        hitPos.toMinecraft(),
-                        lastPos.toMinecraft(),
-                        arrow.deltaMovement.toMinecraft(),
+                        raycastResult.get(),
+                        lastPos,
+                        arrow.deltaMovement,
                     )
                 }
             }
@@ -212,7 +210,7 @@ object ModuleAutoDodge : ClientModule("AutoDodge", ModuleCategories.COMBAT) {
 
     fun getInflictedHit(pos: Vec3): HitInfo? {
         val arrows = world.findFlyingArrows()
-        val playerSimulation = PlayerSimulation.Rigid(pos.toAgent())
+        val playerSimulation = PlayerSimulation.Rigid(pos)
 
         return getInflictedHits(playerSimulation, arrows, maxTicks = 40)
     }

@@ -18,14 +18,6 @@
  */
 package net.ccbluex.liquidbounce.utils.entity
 
-import net.ccbluex.agent.math.Vec2
-import net.ccbluex.agent.simulation.FallingPlayer
-import net.ccbluex.agent.simulation.SimulatedInput
-import net.ccbluex.agent.simulation.SimulatedPlayer
-import net.ccbluex.agent.simulation.SimulationHooks
-import net.ccbluex.agent.v26_3.toAgent
-import net.ccbluex.agent.v26_3.toMinecraft
-import net.ccbluex.agent.world.entity.MoverType
 import net.ccbluex.liquidbounce.event.EventManager.callEvent
 import net.ccbluex.liquidbounce.event.events.PlayerMoveEvent
 import net.ccbluex.liquidbounce.event.events.PlayerSafeWalkEvent
@@ -33,10 +25,15 @@ import net.ccbluex.liquidbounce.event.events.PlayerSneakMultiplier
 import net.ccbluex.liquidbounce.event.events.PlayerUseMultiplier
 import net.ccbluex.liquidbounce.features.module.modules.movement.noslow.ModuleNoSlow
 import net.ccbluex.liquidbounce.utils.client.player
+import net.ccbluex.liquidbounce.utils.entity.simulation.FallingPlayer
+import net.ccbluex.liquidbounce.utils.entity.simulation.SimulatedInput
+import net.ccbluex.liquidbounce.utils.entity.simulation.SimulatedPlayer
+import net.ccbluex.liquidbounce.utils.entity.simulation.SimulationHooks
 import net.ccbluex.liquidbounce.utils.movement.DirectionalInput
 import net.minecraft.client.player.LocalPlayer
+import net.minecraft.world.entity.MoverType
+import net.minecraft.world.phys.Vec2
 import net.minecraft.world.phys.Vec3
-import net.ccbluex.agent.math.Vec3 as AgentVec3
 
 /** How the modules change the local player's movement, so its simulations move the same. */
 object LocalPlayerHooks : SimulationHooks {
@@ -48,8 +45,8 @@ object LocalPlayerHooks : SimulationHooks {
 
     override fun sneakingSpeed(speed: Double) = callEvent(PlayerSneakMultiplier(speed)).multiplier
 
-    override fun move(type: MoverType, movement: AgentVec3) =
-        callEvent(PlayerMoveEvent(type.toMinecraft(), movement.toMinecraft())).movement.toAgent()
+    override fun move(type: MoverType, movement: Vec3) =
+        callEvent(PlayerMoveEvent(type, movement)).movement
 
     override fun slowedByItemUse() = !ModuleNoSlow.running
 
@@ -57,7 +54,7 @@ object LocalPlayerHooks : SimulationHooks {
 
 /** A simulation of the local player holding [input]. */
 fun SimulatedPlayer.Companion.fromClientPlayer(input: SimulatedInput): SimulatedPlayer =
-    fromPlayer(player, input, PlayerSimulationCache.isLocalPlayerMoving, LocalPlayerHooks)
+    fromPlayer(player, input, LocalPlayerHooks)
 
 /** The local player's keys with [directionalInput], held back at ledges while a module makes it safe walk. */
 fun SimulatedInput.Companion.fromClientPlayer(
@@ -66,7 +63,7 @@ fun SimulatedInput.Companion.fromClientPlayer(
     sprinting: Boolean = player.isSprinting || player.input.keyPresses.sprint,
     sneaking: Boolean = player.isShiftKeyDown,
 ) = SimulatedInput(
-    directionalInput.toInput(jump = jump, sneak = sneaking, sprint = sprinting).toAgent(),
+    directionalInput.toInput(jump = jump, sneak = sneaking, sprint = sprinting),
     forceStayOnGroundSurface = callEvent(PlayerSafeWalkEvent()).isSafeWalk,
 )
 
@@ -74,7 +71,6 @@ fun SimulatedInput.Companion.fromClientPlayer(
 fun LocalPlayer.fallingPlayer(movementYaw: Float = yRot, motion: Vec3 = deltaMovement) = FallingPlayer(
     this,
     SimulatedInput.fromClientPlayer(DirectionalInput(input)),
-    PlayerSimulationCache.isLocalPlayerMoving,
     LocalPlayerHooks,
     motion,
     movementYaw,

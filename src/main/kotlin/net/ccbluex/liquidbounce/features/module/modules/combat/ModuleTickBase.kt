@@ -18,10 +18,10 @@
  */
 package net.ccbluex.liquidbounce.features.module.modules.combat
 
-import net.ccbluex.agent.simulation.Forecast
-import net.ccbluex.agent.simulation.PlayerSnapshot
-import net.ccbluex.agent.simulation.SimulatedInput
-import net.ccbluex.agent.simulation.SimulatedPlayer
+import net.ccbluex.liquidbounce.utils.entity.simulation.Forecast
+import net.ccbluex.liquidbounce.utils.entity.simulation.PlayerSnapshot
+import net.ccbluex.liquidbounce.utils.entity.simulation.SimulatedInput
+import net.ccbluex.liquidbounce.utils.entity.simulation.SimulatedPlayer
 import net.ccbluex.liquidbounce.config.types.group.Mode
 import net.ccbluex.liquidbounce.config.types.group.ModeValueGroup
 import net.ccbluex.liquidbounce.config.types.group.ToggleableValueGroup

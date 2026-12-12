@@ -77,9 +77,8 @@ object ModuleMobOwners : ClientModule("MobOwners", ModuleCategories.RENDER) {
             // The job will still run even if the module is disabled
             eventListenerScope.launch(Dispatchers.Main) {
                 uuidNameCache[ownerId] = try {
-                    val profile = HttpClient.mojangApiClient.mcServicesApi
-                        .lookupNameByUuid(ownerId.toUndashedString())
-                    profile.name.withFormat()
+                    val name = HttpClient.lookupNameByUuid(ownerId.toUndashedString())
+                    name.withFormat()
                 } catch (_: CancellationException) {
                     CANCELED_TEXT
                 } catch (_: Exception) {

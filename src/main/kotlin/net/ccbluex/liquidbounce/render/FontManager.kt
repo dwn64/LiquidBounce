@@ -22,8 +22,6 @@ import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
 import net.ccbluex.liquidbounce.api.core.AsyncLazy
-import net.ccbluex.liquidbounce.features.addon.AddonApi
-import net.ccbluex.liquidbounce.integration.theme.ThemeManager
 import net.ccbluex.liquidbounce.render.engine.font.FontGlyphPageManager
 import net.ccbluex.liquidbounce.render.engine.font.PreparedFontGlyphPageManager
 import net.ccbluex.liquidbounce.utils.client.clientLogger
@@ -32,14 +30,15 @@ import net.minecraft.util.Util
 import net.minecraft.util.Util.OS.LINUX
 import net.minecraft.util.Util.OS.OSX
 import net.minecraft.util.Util.OS.WINDOWS
-import okio.Buffer
 import java.awt.Font
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.InputStream
+import java.security.MessageDigest
+import java.util.HexFormat
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 
-@AddonApi
 object FontManager {
 
     private val logger = clientLogger("FontManager")
@@ -96,13 +95,8 @@ object FontManager {
     val FONT_RENDERER
         get() = glyphManager.primaryFace.renderer
 
-    /**
-     * The active theme's `nativeFont`, else the included theme's, else a system font.
-     */
-    private val themeFontFace: FontFace
-        get() = listOfNotNull(ThemeManager.theme, ThemeManager.includedTheme)
-            .firstNotNullOfOrNull { theme -> theme.metadata.nativeFont?.let(::fontFace) }
-            ?: COMMON_FONT
+    private val primaryFontFace: FontFace
+        get() = COMMON_FONT
 
     /**
      * Since our font renderer does not support dynamic font size changes,
@@ -128,7 +122,7 @@ object FontManager {
 
     internal fun prepareGlyphManager(): CompletableFuture<PreparedFontGlyphPageManager> {
         val registeredFonts = ObjectOpenHashSet(fontFaces.values)
-        val primaryFace = themeFontFace
+        val primaryFace = primaryFontFace
         val fallbackFonts = listOfNotNull(COMMON_FONT, CJK_FONT)
         return CompletableFuture.supplyAsync(
             { PreparedFontGlyphPageManager(registeredFonts, primaryFace, fallbackFonts) },
@@ -142,16 +136,6 @@ object FontManager {
         val glyphManager = prepared.join()
         _glyphManager?.close()
         _glyphManager = glyphManager.materialize()
-    }
-
-    /**
-     * Rebuilds the glyph pages when the active theme draws with another font.
-     */
-    internal fun updateThemeFont() {
-        val glyphManager = _glyphManager ?: return
-        if (glyphManager.primaryFace !== themeFontFace) {
-            createGlyphManager()
-        }
     }
 
     internal fun closeGlyphManager() {
@@ -189,23 +173,20 @@ object FontManager {
         }
     }
 
-    /**
-     * Read and close the [stream] as font
-     */
     suspend fun queueFontFromStream(stream: InputStream): Boolean {
-        val buffer = Buffer()
-        stream.use(buffer::readFrom)
-        return queueFontFromBuffer(buffer)
+        val bytes = stream.use { it.readAllBytes() }
+        return queueFontFromBytes(bytes)
     }
 
-    suspend fun queueFontFromBuffer(buffer: Buffer): Boolean {
-        val source = FontFace.Source.InMemory(buffer.sha256())
+    suspend fun queueFontFromBytes(bytes: ByteArray): Boolean {
+        val hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+        val source = FontFace.Source.InMemory(hash)
         if (loadedOrNull(source) != null) {
             logger.info("Skipping a font that is already loaded.")
             return false
         }
 
-        val font = buffer.inputStream().createFont().deriveFont(DEFAULT_FONT_SIZE)
+        val font = ByteArrayInputStream(bytes).createFont().deriveFont(DEFAULT_FONT_SIZE)
         val fontFace = FontFace(font.name, DEFAULT_FONT_SIZE, source)
         fontFace.fillDerivedStyles(font)
         addFontFace(fontFace)

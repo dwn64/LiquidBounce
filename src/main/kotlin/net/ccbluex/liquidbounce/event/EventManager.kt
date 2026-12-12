@@ -22,10 +22,6 @@ import it.unimi.dsi.fastutil.objects.Object2ReferenceRBTreeMap
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
-import net.ccbluex.liquidbounce.event.events.AccountManagerAdditionResultEvent
-import net.ccbluex.liquidbounce.event.events.AccountManagerLoginResultEvent
-import net.ccbluex.liquidbounce.event.events.AccountManagerMessageEvent
-import net.ccbluex.liquidbounce.event.events.AccountManagerRemovalResultEvent
 import net.ccbluex.liquidbounce.event.events.AllowAutoJumpEvent
 import net.ccbluex.liquidbounce.event.events.AttackEntityEvent
 import net.ccbluex.liquidbounce.event.events.BedStateChangeEvent
@@ -37,29 +33,16 @@ import net.ccbluex.liquidbounce.event.events.BlockCountChangeEvent
 import net.ccbluex.liquidbounce.event.events.BlockShapeEvent
 import net.ccbluex.liquidbounce.event.events.BlockSlipperinessMultiplierEvent
 import net.ccbluex.liquidbounce.event.events.BlockVelocityMultiplierEvent
-import net.ccbluex.liquidbounce.event.events.BrowserReadyEvent
-import net.ccbluex.liquidbounce.event.events.BrowserUrlChangeEvent
 import net.ccbluex.liquidbounce.event.events.CancelBlockBreakingEvent
 import net.ccbluex.liquidbounce.event.events.ChatReceiveEvent
 import net.ccbluex.liquidbounce.event.events.ChatSendEvent
 import net.ccbluex.liquidbounce.event.events.ChunkDeltaUpdateEvent
 import net.ccbluex.liquidbounce.event.events.ChunkLoadEvent
 import net.ccbluex.liquidbounce.event.events.ChunkUnloadEvent
-import net.ccbluex.liquidbounce.event.events.ClickGuiScaleChangeEvent
-import net.ccbluex.liquidbounce.event.events.ClickGuiValueChangeEvent
-import net.ccbluex.liquidbounce.event.events.ClientChatErrorEvent
-import net.ccbluex.liquidbounce.event.events.ClientChatMessageEvent
-import net.ccbluex.liquidbounce.event.events.ClientChatStateChange
 import net.ccbluex.liquidbounce.event.events.ClientLanguageChangedEvent
-import net.ccbluex.liquidbounce.event.events.ClientPlayerDataEvent
-import net.ccbluex.liquidbounce.event.events.ClientPlayerEffectEvent
-import net.ccbluex.liquidbounce.event.events.ClientPlayerInventoryEvent
 import net.ccbluex.liquidbounce.event.events.ClientPlayerStatisticsEvent
 import net.ccbluex.liquidbounce.event.events.ClientShutdownEvent
 import net.ccbluex.liquidbounce.event.events.ClientStartEvent
-import net.ccbluex.liquidbounce.event.events.ClosedCaptionsEvent
-import net.ccbluex.liquidbounce.event.events.ComponentsUpdateEvent
-import net.ccbluex.liquidbounce.event.events.ConnectionDetailsEvent
 import net.ccbluex.liquidbounce.event.events.DeathEvent
 import net.ccbluex.liquidbounce.event.events.DisconnectEvent
 import net.ccbluex.liquidbounce.event.events.EntityEquipmentChangeEvent
@@ -117,7 +100,6 @@ import net.ccbluex.liquidbounce.event.events.PlayerStrideEvent
 import net.ccbluex.liquidbounce.event.events.PlayerTickEvent
 import net.ccbluex.liquidbounce.event.events.PlayerUseMultiplier
 import net.ccbluex.liquidbounce.event.events.PlayerVelocityStrafe
-import net.ccbluex.liquidbounce.event.events.ProxyCheckResultEvent
 import net.ccbluex.liquidbounce.event.events.RefreshArrayListEvent
 import net.ccbluex.liquidbounce.event.events.ResourceReloadEvent
 import net.ccbluex.liquidbounce.event.events.RotationUpdateEvent
@@ -128,18 +110,12 @@ import net.ccbluex.liquidbounce.event.events.SelectHotbarSlotSilentlyEvent
 import net.ccbluex.liquidbounce.event.events.ServerConnectEvent
 import net.ccbluex.liquidbounce.event.events.ServerPingedEvent
 import net.ccbluex.liquidbounce.event.events.SessionEvent
-import net.ccbluex.liquidbounce.event.events.SpaceSeperatedNamesChangeEvent
 import net.ccbluex.liquidbounce.event.events.SprintEvent
 import net.ccbluex.liquidbounce.event.events.TagEntityEvent
-import net.ccbluex.liquidbounce.event.events.TargetChangeEvent
-import net.ccbluex.liquidbounce.event.events.ThemeColorChangeEvent
 import net.ccbluex.liquidbounce.event.events.TickPacketProcessEvent
 import net.ccbluex.liquidbounce.event.events.TitleEvent
 import net.ccbluex.liquidbounce.event.events.UseCooldownEvent
-import net.ccbluex.liquidbounce.event.events.UserLoggedInEvent
-import net.ccbluex.liquidbounce.event.events.UserLoggedOutEvent
 import net.ccbluex.liquidbounce.event.events.ValueChangedEvent
-import net.ccbluex.liquidbounce.event.events.VirtualScreenEvent
 import net.ccbluex.liquidbounce.event.events.WindowResizeEvent
 import net.ccbluex.liquidbounce.event.events.WindowTitleEvent
 import net.ccbluex.liquidbounce.event.events.WorldChangeEvent
@@ -147,7 +123,6 @@ import net.ccbluex.liquidbounce.event.events.WorldEntityRemoveEvent
 import net.ccbluex.liquidbounce.event.events.WorldFeatureSubmitEvent
 import net.ccbluex.liquidbounce.event.events.WorldRenderEvent
 import net.ccbluex.liquidbounce.annotations.Tag
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.ccbluex.liquidbounce.features.misc.SelfDestruct.isDestructed
 import net.ccbluex.liquidbounce.utils.client.error.ErrorHandler
 import net.ccbluex.liquidbounce.utils.client.error.ErrorScreen
@@ -214,7 +189,6 @@ internal val ALL_EVENT_CLASSES: Array<Class<out Event>> = arrayOf(
     PlayerUseMultiplier::class.java,
     PlayerInteractItemEvent::class.java,
     PlayerInteractedItemEvent::class.java,
-    ClientPlayerInventoryEvent::class.java,
     ClientPlayerStatisticsEvent::class.java,
     PlayerVelocityStrafe::class.java,
     PlayerStrideEvent::class.java,
@@ -233,39 +207,20 @@ internal val ALL_EVENT_CLASSES: Array<Class<out Event>> = arrayOf(
     ModuleToggleEvent::class.java,
     FriendChangeEvent::class.java,
     NotificationEvent::class.java,
-    ClientChatStateChange::class.java,
-    ClientChatMessageEvent::class.java,
-    ClientChatErrorEvent::class.java,
     WorldChangeEvent::class.java,
-    AccountManagerMessageEvent::class.java,
-    AccountManagerAdditionResultEvent::class.java,
-    AccountManagerRemovalResultEvent::class.java,
-    AccountManagerLoginResultEvent::class.java,
-    VirtualScreenEvent::class.java,
     FpsChangeEvent::class.java,
     FpsLimitEvent::class.java,
-    ClientPlayerDataEvent::class.java,
-    ClientPlayerEffectEvent::class.java,
     RotationUpdateEvent::class.java,
     RefreshArrayListEvent::class.java,
-    BrowserReadyEvent::class.java,
     ServerConnectEvent::class.java,
-    ConnectionDetailsEvent::class.java,
     ServerPingedEvent::class.java,
-    TargetChangeEvent::class.java,
     BlockCountChangeEvent::class.java,
     BedStateChangeEvent::class.java,
     GameModeChangeEvent::class.java,
-    ComponentsUpdateEvent::class.java,
     ResourceReloadEvent::class.java,
-    ProxyCheckResultEvent::class.java,
     ScaleFactorChangeEvent::class.java,
     OverlayMessageEvent::class.java,
     SelectHotbarSlotSilentlyEvent::class.java,
-    SpaceSeperatedNamesChangeEvent::class.java,
-    ClickGuiScaleChangeEvent::class.java,
-    ThemeColorChangeEvent::class.java,
-    BrowserUrlChangeEvent::class.java,
     TagEntityEvent::class.java,
     MouseScrollInHotbarEvent::class.java,
     PlayerFluidCollisionCheckEvent::class.java,
@@ -274,7 +229,6 @@ internal val ALL_EVENT_CLASSES: Array<Class<out Event>> = arrayOf(
     PerspectiveEvent::class.java,
     ItemLoreQueryEvent::class.java,
     EntityEquipmentChangeEvent::class.java,
-    ClickGuiValueChangeEvent::class.java,
     BlockAttackEvent::class.java,
     BlinkPacketEvent::class.java,
     AllowAutoJumpEvent::class.java,
@@ -283,9 +237,6 @@ internal val ALL_EVENT_CLASSES: Array<Class<out Event>> = arrayOf(
     TitleEvent.Subtitle::class.java,
     TitleEvent.Fade::class.java,
     TitleEvent.Clear::class.java,
-    ClosedCaptionsEvent::class.java,
-    UserLoggedInEvent::class.java,
-    UserLoggedOutEvent::class.java,
 )
 
 inline fun <reified E : Event> eventFlow(): SharedFlow<E> =
@@ -325,7 +276,6 @@ private class EventTables(@JvmField val classes: Set<Class<out Event>>, previous
 /**
  * A modern and fast event handler using lambda handlers
  */
-@AddonApi
 object EventManager {
 
     @Volatile

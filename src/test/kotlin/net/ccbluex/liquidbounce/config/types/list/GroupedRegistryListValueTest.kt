@@ -22,7 +22,7 @@ package net.ccbluex.liquidbounce.config.types.list
 import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
-import net.ccbluex.liquidbounce.config.gson.interopGson
+import net.ccbluex.liquidbounce.config.gson.fileGson
 import net.ccbluex.liquidbounce.config.types.ValueType
 import net.ccbluex.liquidbounce.test.MinecraftBootstrap
 import net.minecraft.world.item.Item
@@ -46,30 +46,9 @@ class GroupedRegistryListValueTest {
         GroupedRegistryListValue("Slot", entries, ValueType.ITEM, Item::class.java, Group.entries)
 
     @Test
-    fun `the theme gets groups and elements as strings in their order`() {
-        val entries = mutableListOf(GroupOrElement.Group(Group.FISHING_ROD), GroupOrElement.Element(Items.BOW))
-        val json = interopGson.toJsonTree(value(entries)).asJsonObject
-
-        assertEquals(JsonParser.parseString("""["#fishing_rod", "minecraft:bow"]"""), json["value"])
-        assertEquals("REGISTRY_MUTABLE_LIST", json["valueType"].asString)
-        assertEquals("item", json["registry"].asString)
-        assertEquals(
-            JsonParser.parseString(
-                """
-                [
-                    {"value": "#weapon", "name": "Weapon", "icon": "minecraft:iron_sword"},
-                    {"value": "#fishing_rod", "name": "FishingRod", "icon": "minecraft:fishing_rod"}
-                ]
-                """
-            ),
-            json["groups"],
-        )
-    }
-
-    @Test
     fun `reads groups and elements and skips a group it does not offer`() {
         val value = value(linkedSetOf())
-        value.deserializeFrom(interopGson, JsonParser.parseString("""["minecraft:bow", "#weapon", "#removed"]"""))
+        value.deserializeFrom(fileGson, JsonParser.parseString("""["minecraft:bow", "#weapon", "#removed"]"""))
 
         assertEquals(ValueType.REGISTRY_LIST, value.valueType)
         assertEquals(
@@ -93,11 +72,11 @@ class GroupedRegistryListValueTest {
     @Test
     fun `a typed field reads groups and elements and rejects an unknown group`() {
         val type = object : TypeToken<List<GroupOrElement<Group, Item>>>() {}.type
-        val entries: List<GroupOrElement<Group, Item>> = interopGson.fromJson("""["#weapon", "minecraft:bow"]""", type)
+        val entries: List<GroupOrElement<Group, Item>> = fileGson.fromJson("""["#weapon", "minecraft:bow"]""", type)
 
         assertEquals(listOf(GroupOrElement.Group(Group.WEAPON), GroupOrElement.Element(Items.BOW)), entries)
         assertFailsWith<JsonParseException> {
-            interopGson.fromJson<List<GroupOrElement<Group, Item>>>("""["#removed"]""", type)
+            fileGson.fromJson<List<GroupOrElement<Group, Item>>>("""["#removed"]""", type)
         }
     }
 }

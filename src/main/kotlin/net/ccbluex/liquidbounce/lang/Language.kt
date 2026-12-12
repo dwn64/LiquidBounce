@@ -29,7 +29,6 @@ import net.ccbluex.liquidbounce.config.types.group.ValueGroup
 import net.ccbluex.liquidbounce.config.types.list.Tagged
 import net.ccbluex.liquidbounce.event.EventManager
 import net.ccbluex.liquidbounce.event.events.ClientLanguageChangedEvent
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.ccbluex.liquidbounce.utils.client.NullableBypass
 import net.ccbluex.liquidbounce.utils.client.logger
 import net.minecraft.locale.Language
@@ -38,7 +37,6 @@ import net.minecraft.network.chat.MutableComponent
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
-@AddonApi
 fun translation(key: String, vararg args: Any?): MutableComponent =
     MutableComponent.create(LanguageText(key, args))
 
@@ -59,17 +57,7 @@ object LanguageManager : ValueGroup("Language") {
     enum class ClientLanguage(override val tag: String, val code: String? = null) : Tagged {
         AUTO("Auto"),
         EN_US("English (US)", "en_us"),
-        EN_PT("English (Pirate)", "en_pt"),
-        DE_DE("German", "de_de"),
-        JA_JP("Japanese", "ja_jp"),
         ZH_CN("Chinese (Simplified)", "zh_cn"),
-        ZH_TW("Chinese (Traditional)", "zh_tw"),
-        RU_RU("Russian", "ru_ru"),
-        UA_UA("Ukrainian", "ua_ua"),
-        PT_BR("Portuguese (Brazil)", "pt_br"),
-        TR_TR("Turkish", "tr_tr"),
-        NL_NL("Dutch (Netherlands)", "nl_nl"),
-        NL_BE("Dutch (Belgium)", "nl_be"),
     }
 
     val languageCodes = ClientLanguage.entries

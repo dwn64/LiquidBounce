@@ -18,15 +18,12 @@
  */
 package net.ccbluex.liquidbounce.utils.client.error
 
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 
-@AddonApi
 class Instructions(
     val showStepIndex: Boolean,
     val steps: (error: Throwable) -> Array<String>?
 )
 
-@AddonApi
 class QuickFix(
     val description: String,
     val testError: (error: Throwable) -> Boolean = { false },

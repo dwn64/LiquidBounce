@@ -18,40 +18,39 @@
  */
 package net.ccbluex.liquidbounce.features.module.modules.`fun`.notebot.nbs
 
-import okio.BufferedSource
+import java.io.DataInputStream
 import java.io.IOException
+import java.lang.Short as JavaShort
 
-/**
- * https://opennbs.org/nbs
- */
 @Throws(IOException::class)
-fun BufferedSource.readNbsData(): NbsData {
+fun DataInputStream.readNbsData(): NbsData {
     val header = readNbsHeader()
     val noteBlocks = mutableListOf<NbsNoteBlock>()
 
-    // Parse note blocks
     var tick = -1
     while (true) {
-        val jumps = this.readShortLe()
-        if (jumps.toInt() == 0) break
+        val jumps = readShortLe()
+        if (jumps.toInt() == 0) {
+            break
+        }
         tick += jumps.toInt()
         var layer = -1
         while (true) {
-            val jumpsLayer = this.readShortLe()
+            val jumpsLayer = readShortLe()
             if (jumpsLayer.toInt() == 0) {
                 break
             }
 
             layer += jumpsLayer.toInt()
-            val instrument = this.readByte()
-            val key = this.readByte()
-            var velocity: Byte = 100 // Default for old format
-            var panning = 100 // Default for old format
-            var pitch: Short = 2 // Default for old format
+            val instrument = readByte()
+            val key = readByte()
+            var velocity: Byte = 100
+            var panning = 100
+            var pitch: Short = 2
             if (header.version >= 4) {
-                velocity = this.readByte()
-                panning = this.readUByte()
-                pitch = this.readShortLe()
+                velocity = readByte()
+                panning = readUnsignedByte()
+                pitch = readShortLe()
             }
             noteBlocks.add(NbsNoteBlock(tick, layer, instrument, key, velocity, panning, pitch))
         }
@@ -62,50 +61,45 @@ fun BufferedSource.readNbsData(): NbsData {
 
 @Suppress("detekt:LongMethod")
 @Throws(IOException::class)
-private fun BufferedSource.readNbsHeader(): NbsHeader {
-    // Determine the format by reading the first short
-    val firstShort = this.readShortLe()
+private fun DataInputStream.readNbsHeader(): NbsHeader {
+    val firstShort = readShortLe()
     val version: Byte
     val vanillaInstrumentCount: Byte
     val songLength: Short
 
     if (firstShort.toInt() == 0) {
-        // New format
-        version = this.readByte()
-        vanillaInstrumentCount = this.readByte()
-        songLength = if (version >= 3) this.readShortLe() else 0
+        version = readByte()
+        vanillaInstrumentCount = readByte()
+        songLength = if (version >= 3) readShortLe() else 0
     } else {
-        // Old format
         songLength = firstShort
-        vanillaInstrumentCount = 10 // Default for old format (instruments 0-9)
+        vanillaInstrumentCount = 10
         version = 0
     }
 
-    // Read common header fields
-    val layerCount = this.readShortLe() // Song height in old format
-    val songName = this.readString()
-    val songAuthor = this.readString()
-    val songOriginalAuthor = this.readString()
-    val songDescription = this.readString()
-    val tempo = this.readShortLe()
-    val autoSaving = this.readByte()
-    val autoSavingDuration = this.readByte()
-    val timeSignature = this.readByte()
-    val minutesSpent = this.readIntLe()
-    val leftClicks = this.readIntLe()
-    val rightClicks = this.readIntLe()
-    val noteBlocksAdded = this.readIntLe() // Blocks added in old format
-    val noteBlocksRemoved = this.readIntLe() // Blocks removed in old format
-    val midiFileName = this.readString()
+    val layerCount = readShortLe()
+    val songName = readLengthPrefixedString()
+    val songAuthor = readLengthPrefixedString()
+    val songOriginalAuthor = readLengthPrefixedString()
+    val songDescription = readLengthPrefixedString()
+    val tempo = readShortLe()
+    val autoSaving = readByte()
+    val autoSavingDuration = readByte()
+    val timeSignature = readByte()
+    val minutesSpent = readIntLe()
+    val leftClicks = readIntLe()
+    val rightClicks = readIntLe()
+    val noteBlocksAdded = readIntLe()
+    val noteBlocksRemoved = readIntLe()
+    val midiFileName = readLengthPrefixedString()
 
-    // New format-specific fields (loop settings)
     var loopOnOff: Byte = 0
     var maxLoopCount: Byte = 0
     var loopStartTick: Short = 0
     if (version >= 4) {
-        loopOnOff = this.readByte()
-        maxLoopCount = this.readByte()
-        loopStartTick = this.readShortLe()
+        loopOnOff = readByte()
+        maxLoopCount = readByte()
+        loopStartTick = readShortLe()
     }
 
     return NbsHeader(
@@ -134,9 +128,15 @@ private fun BufferedSource.readNbsHeader(): NbsHeader {
 }
 
 @Throws(IOException::class)
-private fun BufferedSource.readString(): String {
-    return readUtf8(readIntLe().toLong())
-}
+private fun DataInputStream.readShortLe(): Short = JavaShort.reverseBytes(readShort())
 
 @Throws(IOException::class)
-private fun BufferedSource.readUByte(): Int = readByte().toUByte().toInt()
+private fun DataInputStream.readIntLe(): Int = Integer.reverseBytes(readInt())
+
+@Throws(IOException::class)
+private fun DataInputStream.readLengthPrefixedString(): String {
+    val length = readIntLe()
+    val bytes = ByteArray(length)
+    readFully(bytes)
+    return String(bytes, Charsets.UTF_8)
+}

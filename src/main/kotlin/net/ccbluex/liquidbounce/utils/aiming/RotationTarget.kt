@@ -18,7 +18,6 @@
  */
 package net.ccbluex.liquidbounce.utils.aiming
 
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.ccbluex.liquidbounce.utils.aiming.data.Rotation
 import net.ccbluex.liquidbounce.utils.aiming.features.MovementCorrection
 import net.ccbluex.liquidbounce.utils.aiming.features.processors.RotationProcessor
@@ -35,7 +34,6 @@ import net.minecraft.world.entity.Entity
  * @param rotation The rotation we want to aim at.
  * @param angleSmooth The mode of the smoother.
  */
-@AddonApi
 @Suppress("LongParameterList")
 class RotationTarget @JvmOverloads constructor(
     val rotation: Rotation,

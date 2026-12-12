@@ -38,7 +38,6 @@ import net.ccbluex.liquidbounce.event.events.WorldChangeEvent
 import net.ccbluex.liquidbounce.event.handler
 import net.ccbluex.liquidbounce.event.tickHandler
 import net.ccbluex.liquidbounce.event.waitTicks
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.ccbluex.liquidbounce.features.global.GlobalSettingsInventory
 import net.ccbluex.liquidbounce.features.module.modules.player.cheststealer.features.FeatureSilentScreen
 import net.ccbluex.liquidbounce.features.module.modules.render.ModuleBetterInventory
@@ -88,11 +87,9 @@ import kotlin.time.TimeSource
 @Suppress("TooManyFunctions")
 object InventoryManager : EventListener {
 
-    @AddonApi
     val isInventoryOpen
         get() = isInInventoryScreen || isInventoryOpenServerSide
 
-    @AddonApi
     val isHandledScreenOpen
         get() = mc.gui.screen() is AbstractContainerScreen<*> || isInventoryOpenServerSide
 

@@ -30,7 +30,6 @@ import net.ccbluex.liquidbounce.config.autoconfig.AutoConfig.serializeAutoConfig
 import net.ccbluex.liquidbounce.config.autoconfig.AutoConfigMetadata
 import net.ccbluex.liquidbounce.config.autoconfig.IncludeConfiguration
 import net.ccbluex.liquidbounce.config.gson.publicGson
-import net.ccbluex.liquidbounce.config.gson.util.int
 import net.ccbluex.liquidbounce.features.command.CommandException
 import net.ccbluex.liquidbounce.features.command.CommandManager
 import net.ccbluex.liquidbounce.features.command.CommandRegistrar
@@ -44,7 +43,6 @@ import net.ccbluex.liquidbounce.features.command.brigadier.get
 import net.ccbluex.liquidbounce.features.command.brigadier.register
 import net.ccbluex.liquidbounce.features.command.brigadier.suggestions
 import net.ccbluex.liquidbounce.features.command.preset.pagedList
-import net.ccbluex.liquidbounce.features.marketplace.autoconfig.ConfigTracker
 import net.ccbluex.liquidbounce.features.module.ClientModule
 import net.ccbluex.liquidbounce.features.module.ModuleManager
 import net.ccbluex.liquidbounce.utils.client.chat
@@ -214,7 +212,6 @@ object CommandLocalConfig : CommandRegistrar {
                     serializeAutoConfig(
                         writer,
                         includeConfiguration,
-                        marketplaceItemId = ConfigTracker.trackedItemId
                     )
                 }
             }
@@ -243,15 +240,11 @@ object CommandLocalConfig : CommandRegistrar {
             AutoConfig.withLoading {
                 AutoConfig.loadAutoConfig(config, modules)
             }
-            config.int("marketplaceItemId")
         }.onFailure { error ->
             logger.error("Failed to load config $name", error)
             chat(markAsError(t("load.failedToLoad", variable(name))))
-        }.onSuccess { origin ->
+        }.onSuccess {
             chat(regular(t("load.loaded", variable(name))))
-            ConfigTracker.loadedLocal(name, origin, partial = modules.isNotEmpty())?.let { untracked ->
-                chat(regular(t("load.untracked", variable(untracked))))
-            }
         }
         return 1
     }

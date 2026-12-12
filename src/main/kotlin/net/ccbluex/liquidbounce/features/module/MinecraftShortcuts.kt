@@ -20,7 +20,6 @@ package net.ccbluex.liquidbounce.features.module
 
 import com.mojang.renderpearl.api.device.GpuDevice
 import com.mojang.blaze3d.systems.RenderSystem
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.multiplayer.ClientPacketListener
@@ -35,7 +34,6 @@ import net.minecraft.client.player.LocalPlayer
  * we are sure that the client is in-game, if not
  * fiddling with the handler code.
  */
-@AddonApi
 interface MinecraftShortcuts {
     val mc: Minecraft
         get() = net.ccbluex.liquidbounce.utils.client.mc

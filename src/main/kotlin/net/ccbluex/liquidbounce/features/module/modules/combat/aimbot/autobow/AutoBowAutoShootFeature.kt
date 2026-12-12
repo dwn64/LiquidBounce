@@ -19,10 +19,8 @@
 
 package net.ccbluex.liquidbounce.features.module.modules.combat.aimbot.autobow
 
-import net.ccbluex.agent.simulation.Forecast
-import net.ccbluex.agent.simulation.SimulatedArrow
-import net.ccbluex.agent.v26_3.toAgent
-import net.ccbluex.agent.v26_3.toMinecraft
+import net.ccbluex.liquidbounce.utils.entity.simulation.Forecast
+import net.ccbluex.liquidbounce.utils.entity.simulation.SimulatedArrow
 import net.ccbluex.liquidbounce.config.types.group.ToggleableValueGroup
 import net.ccbluex.liquidbounce.event.events.GameTickEvent
 import net.ccbluex.liquidbounce.event.events.KeybindIsPressedEvent
@@ -175,19 +173,19 @@ object AutoBowAutoShootFeature : ToggleableValueGroup(ModuleAutoBow, "AutoShoot"
             ?: return null
 
         val arrow = SimulatedArrow(
-            world.toAgent(),
-            player.eyePosition.toAgent(),
-            rotation.directionVector.scale(trajectoryInfo.initialVelocity).toAgent(),
+            world,
+            player.eyePosition,
+            rotation.directionVector.scale(trajectoryInfo.initialVelocity),
             collideEntities = false
         )
 
         val entities = findAndBuildSimulatedEntities()
 
         for (i in 0 until 40) {
-            val lastPos = arrow.pos.toMinecraft()
+            val lastPos = arrow.pos
 
             arrow.tick()
-            val pos = arrow.pos.toMinecraft()
+            val pos = arrow.pos
 
             entities.forEach { (entity, simulatedPos) ->
                 val predictedPos = if (entity is AbstractClientPlayer && simulatedPos != null) {

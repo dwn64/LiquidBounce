@@ -20,7 +20,7 @@
 package net.ccbluex.liquidbounce.config.types
 
 import com.google.gson.JsonParser
-import net.ccbluex.liquidbounce.config.gson.interopGson
+import net.ccbluex.liquidbounce.config.gson.fileGson
 import net.ccbluex.liquidbounce.config.types.InventoryLayout.Limit
 import net.ccbluex.liquidbounce.config.types.InventoryLayout.Slot
 import net.ccbluex.liquidbounce.config.types.list.ElementGroup
@@ -61,7 +61,7 @@ class InventoryLayoutValueTest {
         )
         val value = InventoryLayoutValue("Layout", InventoryLayout<Kit>(), Kit::class.java)
 
-        value.deserializeFrom(interopGson, json)
+        value.deserializeFrom(fileGson, json)
 
         assertEquals(
             InventoryLayout(
@@ -74,25 +74,7 @@ class InventoryLayoutValueTest {
             ),
             value.get(),
         )
-        assertEquals(json, interopGson.toJsonTree(value.get()))
-    }
-
-    @Test
-    fun `the theme gets the groups with the setting`() {
-        val json = interopGson.toJsonTree(InventoryLayoutValue("Layout", InventoryLayout<Kit>(), Kit::class.java))
-
-        assertEquals("INVENTORY_LAYOUT", json.asJsonObject["valueType"].asString)
-        assertEquals(
-            JsonParser.parseString(
-                """
-                [
-                    {"value": "#weapon", "name": "Weapon", "icon": "minecraft:netherite_sword"},
-                    {"value": "#fishing_rod", "name": "FishingRod", "icon": "minecraft:fishing_rod"}
-                ]
-                """
-            ),
-            json.asJsonObject["groups"],
-        )
+        assertEquals(json, fileGson.toJsonTree(value.get()))
     }
 
 }

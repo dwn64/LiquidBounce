@@ -19,7 +19,6 @@
 package net.ccbluex.liquidbounce.utils.inventory
 
 import net.ccbluex.fastutil.mapToArray
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.ccbluex.liquidbounce.utils.client.mc
 import net.minecraft.tags.TagKey
 import net.minecraft.world.item.Item
@@ -51,7 +50,6 @@ inline fun <T : HotbarItemSlot> Iterable<T>.findClosestSlot(predicate: (ItemStac
     return candidate
 }
 
-@AddonApi
 class Slots<T : ItemSlot>(private val slots: List<T>) : List<T> by slots {
     val stacks: Array<ItemStack>
         get() = slots.mapToArray { it.itemStack }

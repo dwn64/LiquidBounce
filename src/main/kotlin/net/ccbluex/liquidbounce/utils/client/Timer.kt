@@ -23,7 +23,6 @@ import net.ccbluex.liquidbounce.event.events.GameTickEvent
 import net.ccbluex.liquidbounce.event.events.PlayerTickEvent
 import net.ccbluex.liquidbounce.event.events.WorldChangeEvent
 import net.ccbluex.liquidbounce.event.handler
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.ccbluex.liquidbounce.features.module.ClientModule
 import net.ccbluex.liquidbounce.features.module.modules.render.debug.debugParameter
 import net.ccbluex.liquidbounce.utils.kotlin.EventPriorityConvention.FIRST_PRIORITY
@@ -38,7 +37,6 @@ import kotlin.math.min
  * Held back ticks and a timer below 1 build it up, extra ticks and a timer above 1 spend it,
  * no matter which module caused them. Modules spend it within their own limits, see [balanceWithin].
  */
-@AddonApi
 object Timer : EventListener {
 
     private val requestHandler = RequestHandler<Float>()

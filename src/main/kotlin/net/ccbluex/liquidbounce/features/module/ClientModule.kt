@@ -34,7 +34,6 @@ import net.ccbluex.liquidbounce.event.events.ModuleActivationEvent
 import net.ccbluex.liquidbounce.event.events.ModuleToggleEvent
 import net.ccbluex.liquidbounce.event.events.NotificationEvent
 import net.ccbluex.liquidbounce.event.events.RefreshArrayListEvent
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.ccbluex.liquidbounce.features.module.modules.misc.antibot.ModuleAntiBot
 import net.ccbluex.liquidbounce.lang.LanguageManager
 import net.ccbluex.liquidbounce.lang.translation
@@ -47,7 +46,6 @@ import net.ccbluex.liquidbounce.utils.text.toLowerCamelCase
  * A module also called 'hack' can be enabled and handle events
  */
 @Suppress("LongParameterList", "detekt:TooManyFunctions")
-@AddonApi
 open class ClientModule @JvmOverloads constructor(
     name: String, // name parameter in configurable
     @Exclude val category: ModuleCategory, // module category
@@ -78,7 +76,6 @@ open class ClientModule @JvmOverloads constructor(
     override val running: Boolean
         get() = super<EventListener>.running && inGame && (enabled || notActivatable)
 
-    @AddonApi
     val bindValue = bind("Bind", InputBind(InputConstants.Type.KEYBOARD, bind, bindAction))
         .doNotIncludeWhen { !AutoConfig.includeConfiguration.includeBinds }
         .independentDescription().apply {
@@ -91,7 +88,6 @@ open class ClientModule @JvmOverloads constructor(
     /**
      * True when something outside LiquidBounce acts on [bind], so the module manager leaves it alone.
      */
-    @AddonApi
     open val externalBind: Boolean
         get() = false
 
@@ -118,7 +114,6 @@ open class ClientModule @JvmOverloads constructor(
     /**
      * Allows the user to access values by typing module.settings.<valuename>
      */
-    @AddonApi
     open val settings by lazy { inner.associateBy { it.name } }
 
     /**

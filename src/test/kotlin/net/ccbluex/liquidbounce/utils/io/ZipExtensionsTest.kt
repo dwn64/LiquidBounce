@@ -18,12 +18,13 @@
  */
 package net.ccbluex.liquidbounce.utils.io
 
-import okio.Buffer
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.condition.EnabledOnOs
 import org.junit.jupiter.api.condition.OS
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
@@ -42,8 +43,8 @@ class ZipExtensionsTest {
 
     /** Builds a zip in memory; a `null` content marks a directory entry (name must end with `/`). */
     private fun zip(vararg entries: Pair<String, String?>): InputStream {
-        val buffer = Buffer()
-        ZipArchiveOutputStream(buffer.outputStream()).use { aos ->
+        val output = ByteArrayOutputStream()
+        ZipArchiveOutputStream(output).use { aos ->
             for ((name, content) in entries) {
                 aos.putArchiveEntry(ZipArchiveEntry(name))
                 if (content != null) {
@@ -52,7 +53,7 @@ class ZipExtensionsTest {
                 aos.closeArchiveEntry()
             }
         }
-        return buffer.inputStream()
+        return ByteArrayInputStream(output.toByteArray())
     }
 
     private inline fun withTempDir(block: (Path) -> Unit) {

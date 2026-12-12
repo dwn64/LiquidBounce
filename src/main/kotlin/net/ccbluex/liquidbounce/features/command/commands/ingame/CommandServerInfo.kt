@@ -98,16 +98,10 @@ object CommandServerInfo : EventListener, CommandRegistrar {
     private suspend fun CmdI18n.runActiveDetection(detectionTypes: Collection<DetectionType>) {
         chat(regular(t("detecting")))
 
-        // Run plugin detection if requested
         if (DetectionType.PLUGINS in detectionTypes) {
             if (!ServerObserver.captureCommandSuggestions(10.seconds)) {
                 chat(markAsError(t("pluginsDetectionTimeout")))
             }
-        }
-
-        // Request hosting information if requested
-        if (DetectionType.HOSTING in detectionTypes) {
-            ServerObserver.requestHostingInformation()
         }
 
         printInformation(detectionTypes)
@@ -170,7 +164,6 @@ object CommandServerInfo : EventListener, CommandRegistrar {
             hover = HoverEvent.ShowText(t("guessedAntiCheat.description"))
         )
 
-        printHostingInformation()
         printPluginInformation()
 
         // Show available detection methods if none were specified
@@ -178,17 +171,6 @@ object CommandServerInfo : EventListener, CommandRegistrar {
             val detectionList = DetectionType.entries.joinToText(DEFAULT_SEPARATOR) { variable(it.tag) }
             printStyledComponent("detectParameter", detectionList, formatting = ::warning)
         }
-    }
-
-    private fun CmdI18n.printHostingInformation() {
-        val ipData = ServerObserver.hostingInformation ?: return
-
-        printStyledText("hostingIp", ipData.ip)
-        printStyledText("hostingHostname", ipData.hostname)
-        printStyledText("hostingOrganization", ipData.org)
-        printStyledText("hostingCountry", ipData.country)
-        printStyledText("hostingCity", ipData.city)
-        printStyledText("hostingRegion", ipData.region)
     }
 
     private fun CmdI18n.printPluginInformation() {
@@ -248,7 +230,6 @@ object CommandServerInfo : EventListener, CommandRegistrar {
      * Detection for further server information
      */
     private enum class DetectionType(override val tag: String) : Tagged {
-        PLUGINS("Plugins"),
-        HOSTING("Hosting");
+        PLUGINS("Plugins");
     }
 }

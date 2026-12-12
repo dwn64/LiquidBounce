@@ -27,7 +27,6 @@ import net.ccbluex.liquidbounce.render.engine.font.FontStyle
 import net.ccbluex.liquidbounce.render.engine.font.GlyphPage.Companion.fontRasterizationLock
 import net.ccbluex.liquidbounce.render.engine.font.GlyphPage.Companion.fontRendererContext
 import net.ccbluex.liquidbounce.render.engine.font.TextMetrics
-import okio.ByteString
 import java.awt.Font
 import java.awt.image.BufferedImage
 import java.io.File
@@ -159,7 +158,7 @@ class FontFace(
         /**
          * Loaded from in-memory content with hash [sha256].
          */
-        data class InMemory(val sha256: ByteString) : Source
+        data class InMemory(val sha256: String) : Source
     }
 
 }

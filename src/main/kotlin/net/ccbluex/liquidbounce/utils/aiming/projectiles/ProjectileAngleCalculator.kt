@@ -19,7 +19,7 @@
 
 package net.ccbluex.liquidbounce.utils.aiming.projectiles
 
-import net.ccbluex.agent.simulation.PositionExtrapolation
+import net.ccbluex.liquidbounce.utils.entity.simulation.PositionExtrapolation
 import net.ccbluex.liquidbounce.utils.aiming.data.Rotation
 import net.ccbluex.liquidbounce.utils.client.player
 import net.ccbluex.liquidbounce.utils.entity.PlayerSimulationCache

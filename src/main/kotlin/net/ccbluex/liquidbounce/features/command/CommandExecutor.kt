@@ -50,8 +50,6 @@ import net.ccbluex.liquidbounce.utils.text.DelegatedComponent
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.HoverEvent
-import okio.appendingSink
-import okio.buffer
 import java.io.File
 
 /**
@@ -149,9 +147,6 @@ object CommandExecutor : EventListener {
             it.cancelEvent()
         }
 
-        commandHistoryFile.appendingSink().buffer().use { sink ->
-            sink.writeUtf8(commandBody)
-                .writeByte('\n'.code)
-        }
+        commandHistoryFile.appendText("$commandBody\n", Charsets.UTF_8)
     }
 }

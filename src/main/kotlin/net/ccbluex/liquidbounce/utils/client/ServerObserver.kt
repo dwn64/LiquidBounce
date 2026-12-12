@@ -19,7 +19,6 @@
 package net.ccbluex.liquidbounce.utils.client
 
 import com.mojang.brigadier.suggestion.Suggestions
-import net.ccbluex.liquidbounce.api.thirdparty.IpInfoApi
 import net.ccbluex.liquidbounce.config.types.list.Tagged
 import net.ccbluex.liquidbounce.event.EventListener
 import net.ccbluex.liquidbounce.event.events.DisconnectEvent
@@ -51,7 +50,6 @@ import net.minecraft.network.protocol.game.ClientboundSetTimePacket
 import net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket
 import net.minecraft.network.protocol.login.ClientboundHelloPacket
 import net.minecraft.resources.Identifier
-import java.net.InetAddress
 import java.util.TreeSet
 import kotlin.random.Random
 import kotlin.time.Duration
@@ -98,8 +96,6 @@ object ServerObserver : EventListener {
         }
 
     var serverVersion: String? = null
-        private set
-    var hostingInformation: IpInfoApi.IpData? = null
         private set
 
     var plugins: Set<String>? = null
@@ -199,22 +195,6 @@ object ServerObserver : EventListener {
             (it.packet as? ClientboundCommandSuggestionsPacket)?.id == id
         }
         return (event?.packet as? ClientboundCommandSuggestionsPacket)?.toSuggestions()
-    }
-
-    suspend fun requestHostingInformation() {
-        val hostAddress: String = this.serverAddress?.host ?: return
-        val ipAddress: InetAddress = try {
-            // If it's already an IP address, it will parse it directly
-            // If it's a domain name, it will resolve it to an IP address
-            InetAddress.getByName(hostAddress)
-        } catch (e: Exception) {
-            logger.error("Failed to resolve host address: $hostAddress", e)
-            return
-        }
-
-        hostingInformation = runCatching {
-            IpInfoApi.someoneElse(ipAddress.hostAddress)
-        }.getOrNull()
     }
 
     @Suppress("unused")
@@ -325,7 +305,6 @@ object ServerObserver : EventListener {
         this.serverVersion = null
         this.plugins = null
         this.serverAddress = null
-        this.hostingInformation = null
         this.serverId = null
         this.serverType = null
         this.payloadChannels.clear()

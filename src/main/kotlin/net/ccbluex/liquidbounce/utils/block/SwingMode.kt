@@ -20,7 +20,6 @@
 package net.ccbluex.liquidbounce.utils.block
 
 import net.ccbluex.liquidbounce.config.types.list.Tagged
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.ccbluex.liquidbounce.utils.client.network
 import net.ccbluex.liquidbounce.utils.client.player
 import net.minecraft.network.protocol.game.ServerboundPunchPacket
@@ -29,7 +28,6 @@ import net.minecraft.world.item.component.SwingAnimation
 import java.util.EnumSet
 
 @Suppress("unused")
-@AddonApi
 enum class SwingMode(
     override val tag: String,
     val serverSwing: Boolean,

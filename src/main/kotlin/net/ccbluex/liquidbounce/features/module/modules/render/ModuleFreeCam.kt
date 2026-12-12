@@ -20,7 +20,6 @@
 
 package net.ccbluex.liquidbounce.features.module.modules.render
 
-import com.mojang.blaze3d.platform.InputConstants
 import net.ccbluex.fastutil.enumSetOf
 import net.ccbluex.liquidbounce.config.types.group.ToggleableValueGroup
 import net.ccbluex.liquidbounce.config.types.list.Tagged
@@ -47,13 +46,11 @@ import net.ccbluex.liquidbounce.utils.aiming.data.Rotation
 import net.ccbluex.liquidbounce.utils.entity.getMovementDirectionOfInput
 import net.ccbluex.liquidbounce.utils.entity.rotation
 import net.ccbluex.liquidbounce.utils.entity.withStrafe
-import net.ccbluex.liquidbounce.utils.input.isPressed
 import net.ccbluex.liquidbounce.utils.kotlin.EventPriorityConvention.FIRST_PRIORITY
 import net.ccbluex.liquidbounce.utils.kotlin.EventPriorityConvention.OBJECTION_AGAINST_EVERYTHING
 import net.ccbluex.liquidbounce.utils.kotlin.Priority
 import net.ccbluex.liquidbounce.utils.math.plus
 import net.ccbluex.liquidbounce.utils.movement.DirectionalInput
-import net.ccbluex.liquidbounce.utils.navigation.NavigationBaseValueGroup
 import net.ccbluex.liquidbounce.utils.raytracing.traceFromPoint
 import net.minecraft.client.CameraType
 import net.minecraft.core.Direction
@@ -122,49 +119,6 @@ object ModuleFreeCam : ClientModule("FreeCam", ModuleCategories.RENDER, disableO
 
     private val cancelOn by multiEnumChoice("CancelOn", enumSetOf<CancelOn>())
 
-    /**
-     * Navigation configuration for the FreeCam module
-     */
-    private object Navigation : NavigationBaseValueGroup<Unit>(
-        ModuleFreeCam,
-        "Navigation",
-        false,
-        rotations = rotations,
-        allowBreak = true,
-        allowPlace = true,
-    ) {
-
-        private val controlKey by key("Key", InputConstants.KEY_LCONTROL)
-
-        val shouldBeGoing
-            get() = running && controlKey != InputConstants.UNKNOWN && controlKey.isPressed
-
-        /**
-         * Creates context for navigation
-         */
-        override fun createNavigationContext() {
-            // Nothing to do
-        }
-
-        /**
-         * Calculates the desired position to move towards
-         *
-         * @return Target position as [Vec3]
-         */
-        override fun calculateGoalPosition(context: Unit): Vec3? {
-            return if (shouldBeGoing) {
-                getCameraLookingAt()
-            } else {
-                null
-            }
-        }
-
-        override fun goalRadius(context: Unit) = GOAL_RADIUS
-
-        private const val GOAL_RADIUS = 1.5
-
-    }
-
     private val midClickCameraTeleport by boolean("MidClickCameraTeleport", false)
 
     private val keepSneaking by boolean("KeepSneaking", false)
@@ -173,7 +127,6 @@ object ModuleFreeCam : ClientModule("FreeCam", ModuleCategories.RENDER, disableO
 
     init {
         tree(CameraInteract)
-        tree(Navigation)
     }
 
     object PositionState {
@@ -293,16 +246,12 @@ object ModuleFreeCam : ClientModule("FreeCam", ModuleCategories.RENDER, disableO
 
     @Suppress("unused")
     private val rotationHandler = handler<RotationUpdateEvent> {
-        val lookAt = if (Navigation.shouldBeGoing) {
-            // Look at target position
-            Navigation.getMovementRotation()
-        } else if (CameraInteract.running && CameraInteract.lookAt) {
-            // Aim at crosshair target
-            val crosshairTarget = mc.hitResult ?: return@handler
-            Rotation.lookingAt(crosshairTarget.location, player.eyePosition)
-        } else {
+        if (!CameraInteract.running || !CameraInteract.lookAt) {
             return@handler
         }
+
+        val crosshairTarget = mc.hitResult ?: return@handler
+        val lookAt = Rotation.lookingAt(crosshairTarget.location, player.eyePosition)
 
         RotationManager.setRotationTarget(rotations.toRotationTarget(lookAt),
             Priority.NOT_IMPORTANT, ModuleFreeCam)

@@ -21,17 +21,13 @@ package net.ccbluex.liquidbounce.utils.combat
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap
 import net.ccbluex.fastutil.forEachInt
 import net.ccbluex.liquidbounce.event.EventListener
-import net.ccbluex.liquidbounce.event.EventManager
 import net.ccbluex.liquidbounce.event.events.AttackEntityEvent
 import net.ccbluex.liquidbounce.event.events.GameTickEvent
 import net.ccbluex.liquidbounce.event.events.PacketEvent
-import net.ccbluex.liquidbounce.event.events.TargetChangeEvent
 import net.ccbluex.liquidbounce.event.events.WorldChangeEvent
 import net.ccbluex.liquidbounce.event.handler
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.ccbluex.liquidbounce.features.module.modules.combat.killaura.ModuleKillAura
 import net.ccbluex.liquidbounce.features.module.modules.render.debug.debugParameter
-import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.game.PlayerData
 import net.ccbluex.liquidbounce.utils.client.ServerObserver
 import net.ccbluex.liquidbounce.utils.client.Timer
 import net.ccbluex.liquidbounce.utils.client.mc
@@ -157,10 +153,6 @@ object CombatManager : EventListener {
 
         if (entity is LivingEntity && entity.shouldBeAttacked()) {
             duringCombat = PAUSE_COMBAT
-
-            if (entity is Player) {
-                EventManager.callEvent(TargetChangeEvent(PlayerData.fromPlayer(entity)))
-            }
         }
     }
 
@@ -208,17 +200,14 @@ object CombatManager : EventListener {
         get() = pauseRotation > 0
     val shouldPauseBlocking: Boolean
         get() = pauseBlocking > 0
-    @AddonApi
     val isInCombat: Boolean
         get() = this.duringCombat > 0 ||
             (ModuleKillAura.running && ModuleKillAura.targetTracker.target != null)
 
-    @AddonApi
     fun pauseCombatForAtLeast(pauseTime: Int) {
         pauseCombat = pauseCombat.coerceAtLeast(pauseTime)
     }
 
-    @AddonApi
     fun pauseRotationForAtLeast(pauseTime: Int) {
         pauseRotation = pauseRotation.coerceAtLeast(pauseTime)
     }

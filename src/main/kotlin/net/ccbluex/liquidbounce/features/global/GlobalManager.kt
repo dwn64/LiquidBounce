@@ -22,15 +22,9 @@ import net.ccbluex.liquidbounce.config.types.Config
 import net.ccbluex.liquidbounce.features.blink.BlinkManager
 import net.ccbluex.liquidbounce.features.command.CommandManager
 import net.ccbluex.liquidbounce.features.global.viewmodel.GlobalSettingsViewModel
-import net.ccbluex.liquidbounce.integration.backend.browser.GlobalBrowserSettings
 import net.ccbluex.liquidbounce.lang.LanguageManager
 import net.ccbluex.liquidbounce.utils.aiming.RotationManager
 
-/**
- * Global Manager
- *
- * Holds settings that apply across the whole client.
- */
 object GlobalManager : Config("Settings") {
 
     init {
@@ -39,12 +33,8 @@ object GlobalManager : Config("Settings") {
             BlinkManager,
             RotationManager,
             CommandManager.GlobalSettings,
-            GlobalBrowserSettings,
-            GlobalSettingsRichPresence,
-            GlobalSettingsClientChat,
             GlobalSettingsTarget,
             GlobalSettingsTeleport,
-            GlobalSettingsAutoTranslate,
             GlobalSettingsViewModel,
             GlobalSettingsInventory
         )

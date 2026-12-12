@@ -22,52 +22,62 @@ package net.ccbluex.liquidbounce.utils.io
 import it.unimi.dsi.fastutil.objects.ObjectArraySet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.IOException
-import javax.imageio.ImageIO
-import okio.Buffer
-import okio.BufferedSource
 import java.awt.Font
+import java.io.BufferedInputStream
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
+import javax.imageio.ImageIO
 
 @Suppress("ThrowsCount")
 @Throws(IOException::class, IllegalArgumentException::class)
-fun BufferedSource.ensurePngOrConvertJpeg(): BufferedSource {
-    if (!request(3)) {
+fun InputStream.ensurePngOrConvertJpeg(): InputStream {
+    val buffered = if (this is BufferedInputStream) this else BufferedInputStream(this)
+    buffered.mark(PNG_MAGIC_LENGTH)
+    val header = ByteArray(PNG_MAGIC_LENGTH)
+    val read = buffered.readNBytes(header, 0, PNG_MAGIC_LENGTH)
+    buffered.reset()
+
+    if (read < JPEG_MAGIC_LENGTH) {
         throw IllegalArgumentException("Unsupported image format: file is too short")
     }
 
-    val sourceBuffer = buffer
-    val isPng = request(8) &&
-        sourceBuffer[0] == 0x89.toByte() &&
-        sourceBuffer[1] == 0x50.toByte() &&
-        sourceBuffer[2] == 0x4E.toByte() &&
-        sourceBuffer[3] == 0x47.toByte() &&
-        sourceBuffer[4] == 0x0D.toByte() &&
-        sourceBuffer[5] == 0x0A.toByte() &&
-        sourceBuffer[6] == 0x1A.toByte() &&
-        sourceBuffer[7] == 0x0A.toByte()
-
-    if (isPng) {
-        return this
+    if (read == PNG_MAGIC_LENGTH && isPngMagic(header)) {
+        return buffered
     }
 
-    val isJpeg = sourceBuffer[0] == 0xFF.toByte() &&
-        sourceBuffer[1] == 0xD8.toByte() &&
-        sourceBuffer[2] == 0xFF.toByte()
-
-    if (isJpeg) {
-        val image = ImageIO.read(inputStream())
+    if (isJpegMagic(header)) {
+        val image = ImageIO.read(buffered)
             ?: throw IllegalArgumentException("Failed to decode JPEG image")
-        val output = Buffer()
-        if (!ImageIO.write(image, "png", output.outputStream())) {
+        val output = ByteArrayOutputStream()
+        if (!ImageIO.write(image, "png", output)) {
             throw IllegalArgumentException("Failed to encode PNG image")
         }
-        return output
+        return ByteArrayInputStream(output.toByteArray())
     }
 
     throw IllegalArgumentException("Unsupported image format: only PNG and JPEG are allowed")
 }
+
+private const val PNG_MAGIC_LENGTH = 8
+private const val JPEG_MAGIC_LENGTH = 3
+
+private fun isPngMagic(header: ByteArray): Boolean =
+    header[0] == 0x89.toByte() &&
+        header[1] == 0x50.toByte() &&
+        header[2] == 0x4E.toByte() &&
+        header[3] == 0x47.toByte() &&
+        header[4] == 0x0D.toByte() &&
+        header[5] == 0x0A.toByte() &&
+        header[6] == 0x1A.toByte() &&
+        header[7] == 0x0A.toByte()
+
+private fun isJpegMagic(header: ByteArray): Boolean =
+    header[0] == 0xFF.toByte() &&
+        header[1] == 0xD8.toByte() &&
+        header[2] == 0xFF.toByte()
 
 suspend fun File.createFont(fontFormat: Int = Font.TRUETYPE_FONT): Font =
     withContext(Dispatchers.IO) {

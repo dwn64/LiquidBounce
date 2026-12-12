@@ -18,8 +18,8 @@
  */
 package net.ccbluex.liquidbounce.features.module.modules.movement.speed
 
-import net.ccbluex.agent.simulation.SimulatedInput
-import net.ccbluex.agent.simulation.SimulatedPlayer
+import net.ccbluex.liquidbounce.utils.entity.simulation.SimulatedInput
+import net.ccbluex.liquidbounce.utils.entity.simulation.SimulatedPlayer
 import net.ccbluex.liquidbounce.features.module.MinecraftShortcuts
 import net.ccbluex.liquidbounce.utils.block.stateOrEmpty
 import net.ccbluex.liquidbounce.utils.entity.fromClientPlayer

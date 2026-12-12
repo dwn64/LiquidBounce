@@ -18,14 +18,13 @@
  */
 package net.ccbluex.liquidbounce.features.module.modules.movement.speed
 
-import net.ccbluex.agent.simulation.SimulatedInput
-import net.ccbluex.agent.simulation.SimulatedPlayer
-import net.ccbluex.agent.v26_3.toAgent
-import net.ccbluex.agent.world.Input
 import net.ccbluex.liquidbounce.features.module.MinecraftShortcuts
 import net.ccbluex.liquidbounce.utils.entity.fromClientPlayer
+import net.ccbluex.liquidbounce.utils.entity.simulation.SimulatedInput
+import net.ccbluex.liquidbounce.utils.entity.simulation.SimulatedPlayer
 import net.ccbluex.liquidbounce.utils.movement.DirectionalInput
 import net.minecraft.client.player.LocalPlayer
+import net.minecraft.world.entity.player.Input
 import net.minecraft.world.phys.Vec3
 
 object SpeedPreventDeadlyJump : MinecraftShortcuts {
@@ -57,7 +56,7 @@ object SpeedPreventDeadlyJump : MinecraftShortcuts {
     }
 
     private fun createSimulatedPlayer(player: LocalPlayer): SimulatedPlayer {
-        val input = SimulatedInput(DirectionalInput(player.input).toInput(sprint = true).toAgent())
+        val input = SimulatedInput(DirectionalInput(player.input).toInput(sprint = true))
 
         return SimulatedPlayer.fromClientPlayer(input)
     }

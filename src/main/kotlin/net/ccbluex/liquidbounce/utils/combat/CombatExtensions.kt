@@ -27,7 +27,6 @@ import net.ccbluex.fastutil.component2
 import net.ccbluex.liquidbounce.config.types.list.ElementGroup
 import net.ccbluex.liquidbounce.event.EventManager
 import net.ccbluex.liquidbounce.event.events.AttackEntityEvent
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.ccbluex.liquidbounce.features.global.GlobalSettingsTarget
 import net.ccbluex.liquidbounce.features.module.modules.combat.criticals.ModuleCriticals
 import net.ccbluex.liquidbounce.features.module.modules.render.ModuleFreeCam
@@ -80,7 +79,6 @@ import net.minecraft.world.phys.Vec3
  *
  * This can be adjusted by the .target command and the panel inside the ClickGUI.
  */
-@AddonApi
 data class EntityTargetingInfo(val classification: EntityTargetClassification, val isFriend: Boolean) {
     companion object {
         @JvmField
@@ -88,7 +86,6 @@ data class EntityTargetingInfo(val classification: EntityTargetClassification, v
     }
 }
 
-@AddonApi
 enum class EntityTargetClassification {
     TARGET,
     INTERESTING,
@@ -197,7 +194,6 @@ internal fun ClientLevel.targetCategories() = BuiltInRegistries.ENTITY_TYPE
     .mapNotNull { type -> runCatching { createLocalEntity(type) }.getOrNull()?.targetCategory?.let { type to it } }
 
 // Extensions
-@AddonApi
 @JvmOverloads
 fun Entity?.shouldBeShown(enemyConf: Set<Targets>? = null) = when {
     this == null -> false
@@ -205,7 +201,6 @@ fun Entity?.shouldBeShown(enemyConf: Set<Targets>? = null) = when {
     else -> enemyConf.shouldShow(this)
 }
 
-@AddonApi
 @JvmOverloads
 fun Entity?.shouldBeAttacked(enemyConf: Set<Targets>? = null) = when {
     this == null -> false
@@ -227,7 +222,6 @@ private fun Entity.canBeAttackedWithVanillaPacket() =
 /**
  * Find the best enemy in the current world in a specific range.
  */
-@AddonApi
 @JvmOverloads
 fun ClientLevel.findEnemy(
     range: ClosedFloatingPointRange<Float>,
@@ -237,7 +231,6 @@ fun ClientLevel.findEnemy(
 /**
  * Find the best enemy in the current world in a specific range.
  */
-@AddonApi
 @JvmOverloads
 fun ClientLevel.findEnemy(
     minRange: Float,
@@ -246,7 +239,6 @@ fun ClientLevel.findEnemy(
 ) = findEnemies(minRange, maxRange, enemyConf)
     .minByOrNull { (_, distSqr) -> distSqr }?.key()
 
-@AddonApi
 @JvmOverloads
 fun ClientLevel.findEnemies(
     minRange: Float,
@@ -291,7 +283,6 @@ inline fun ClientLevel.getEntitiesBoxInRange(
  * @see net.minecraft.client.Minecraft.startAttack
  * @return attacked or pierced
  */
-@AddonApi
 @Suppress("CognitiveComplexMethod")
 @JvmOverloads
 fun attackEntity(entity: Entity, swing: SwingMode, keepSprint: Boolean = false): Boolean {

@@ -20,7 +20,6 @@ package net.ccbluex.liquidbounce.utils.client
 
 import com.mojang.blaze3d.Blaze3D
 import net.ccbluex.liquidbounce.LiquidBounce.CLIENT_NAME
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.ccbluex.liquidbounce.utils.client.NullableBypass.mc
 import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.Logger
@@ -33,7 +32,6 @@ internal fun clientLogger(name: String): Logger = LogManager.getLogger("$CLIENT_
 
 val logger: Logger = LogManager.getLogger(CLIENT_NAME)
 
-@AddonApi
 val inGame: Boolean
     get() = mc()?.let { mc -> mc.player != null && mc.level != null } == true
 

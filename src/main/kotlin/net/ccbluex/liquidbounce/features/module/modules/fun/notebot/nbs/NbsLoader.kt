@@ -22,8 +22,7 @@ import net.ccbluex.liquidbounce.features.module.modules.`fun`.notebot.ModuleNote
 import net.ccbluex.liquidbounce.utils.client.chat
 import net.ccbluex.liquidbounce.utils.client.logger
 import net.ccbluex.liquidbounce.utils.client.markAsError
-import okio.buffer
-import okio.source
+import java.io.DataInputStream
 import java.io.File
 import java.io.IOException
 
@@ -36,7 +35,7 @@ object NbsLoader {
         }
 
         return try {
-            val nbs = nbsFile.source().buffer().use { it.readNbsData() }
+            val nbs = DataInputStream(nbsFile.inputStream().buffered()).use { it.readNbsData() }
             val notesByTick = nbs.noteBlocks.groupBy { it.tick }
             val songTickLength = notesByTick.keys.max()
             val songTicksPerGameTick = (nbs.header.tempo / 100f) / 20f

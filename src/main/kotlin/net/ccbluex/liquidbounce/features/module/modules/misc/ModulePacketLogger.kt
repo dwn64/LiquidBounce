@@ -50,10 +50,6 @@ import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.network.protocol.Packet
 import net.minecraft.resources.Identifier
-import okio.BufferedSink
-import okio.appendingSink
-import okio.buffer
-import java.io.File
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 import java.lang.reflect.Type
@@ -178,28 +174,29 @@ object ModulePacketLogger : ClientModule("PacketLogger", ModuleCategories.MISC) 
                 val packetClassName = simpleNameOf(clazz)
 
                 log.append {
-                    writeUtf8(System.currentTimeMillis().toString())
-                        .writeByte(','.code)
-                        .writeUtf8(origin.tag)
-                        .writeByte(','.code)
-                        .writeUtf8(packetClassName)
-                        .writeByte(','.code)
-                        .writeUtf8(packetId.toString())
-                        .writeByte(','.code)
-                        .writeUtf8(canceled.toString())
-                        .writeByte(','.code)
-                        .writeByte('"'.code)
+                    write(System.currentTimeMillis().toString())
+                    write(','.code)
+                    write(origin.tag)
+                    write(','.code)
+                    write(packetClassName)
+                    write(','.code)
+                    write(packetId.toString())
+                    write(','.code)
+                    write(canceled.toString())
+                    write(','.code)
+                    write('"'.code)
 
                     collectFields(clazz, packet).forEach { (name, type, value) ->
-                        writeUtf8(name)
-                            .writeByte(':'.code)
-                            .writeUtf8(type.toFullString())
-                            .writeByte('='.code)
-                            .writeUtf8(value.toString())
-                            .writeByte(';'.code)
+                        write(name)
+                        write(':'.code)
+                        write(type.toFullString())
+                        write('='.code)
+                        write(value.toString())
+                        write(';'.code)
                     }
 
-                    writeByte('"'.code).writeByte('\n'.code)
+                    write('"'.code)
+                    write('\n'.code)
                 }
             }
         };

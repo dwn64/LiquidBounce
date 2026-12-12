@@ -19,7 +19,6 @@
 package net.ccbluex.liquidbounce.utils.io
 
 import it.unimi.dsi.fastutil.io.FastByteArrayOutputStream
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import org.apache.commons.io.function.IOConsumer
 import java.io.IOException
 import java.io.OutputStream
@@ -55,7 +54,6 @@ import kotlin.io.path.inputStream
  * @throws java.nio.file.DirectoryNotEmptyException if [target] is a non-empty directory
  * @throws SecurityException if the security manager denies the operation
  */
-@AddonApi
 @Throws(IOException::class)
 fun Path.atomicMoveTo(target: Path): Path {
     return try {
@@ -89,7 +87,6 @@ private fun Path.replaceExisting(target: Path, cause: IOException): Path =
  *
  * @throws IOException if writing, the move, or the cleanup of the temporary file fails
  */
-@AddonApi
 @Throws(IOException::class)
 fun Path.atomicWrite(writer: IOConsumer<Path>) {
     val tempPath = Files.createTempFile(toAbsolutePath().parent, "$fileName.", ".tmp")

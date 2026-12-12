@@ -32,16 +32,13 @@ import net.ccbluex.liquidbounce.config.types.group.ValueGroup
 import net.ccbluex.liquidbounce.event.EventListener
 import net.ccbluex.liquidbounce.event.events.WorldChangeEvent
 import net.ccbluex.liquidbounce.event.handler
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.ccbluex.liquidbounce.features.command.CommandManager.getDispatcher
 import net.ccbluex.liquidbounce.features.command.brigadier.ClientCommandSource
 import net.ccbluex.liquidbounce.features.command.brigadier.deepestExecutableContext
 import net.ccbluex.liquidbounce.features.command.brigadier.offset
-import net.ccbluex.liquidbounce.features.command.commands.client.CommandAddon
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandBind
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandBinds
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandClear
-import net.ccbluex.liquidbounce.features.command.commands.client.CommandConfig
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandDebug
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandFriend
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandHelp
@@ -52,13 +49,8 @@ import net.ccbluex.liquidbounce.features.command.commands.client.CommandTargets
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandToggle
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandValue
 import net.ccbluex.liquidbounce.features.command.commands.client.client.CommandClient
-import net.ccbluex.liquidbounce.features.command.commands.client.liquidchat.CommandLiquidChat
-import net.ccbluex.liquidbounce.features.command.commands.client.marketplace.CommandMarketplace
-import net.ccbluex.liquidbounce.features.command.commands.deeplearn.CommandModels
 import net.ccbluex.liquidbounce.features.command.commands.ingame.CommandCenter
 import net.ccbluex.liquidbounce.features.command.commands.ingame.CommandCoordinates
-import net.ccbluex.liquidbounce.features.command.commands.ingame.CommandFollow
-import net.ccbluex.liquidbounce.features.command.commands.ingame.CommandGoto
 import net.ccbluex.liquidbounce.features.command.commands.ingame.CommandMapImage
 import net.ccbluex.liquidbounce.features.command.commands.ingame.CommandPing
 import net.ccbluex.liquidbounce.features.command.commands.ingame.CommandRemoteView
@@ -79,8 +71,6 @@ import net.ccbluex.liquidbounce.features.command.commands.module.CommandAutoAcco
 import net.ccbluex.liquidbounce.features.command.commands.module.CommandAutoDisable
 import net.ccbluex.liquidbounce.features.command.commands.module.CommandInvsee
 import net.ccbluex.liquidbounce.features.command.commands.module.CommandXRay
-import net.ccbluex.liquidbounce.features.command.commands.translate.CommandAutoTranslate
-import net.ccbluex.liquidbounce.features.command.commands.translate.CommandTranslate
 import net.ccbluex.liquidbounce.features.misc.SelfDestruct
 import net.ccbluex.liquidbounce.lang.translation
 import net.ccbluex.liquidbounce.utils.client.logger
@@ -109,7 +99,6 @@ import kotlin.math.min
 @Suppress("detekt:TooManyFunctions")
 object CommandManager : EventListener {
 
-    @AddonApi
     object GlobalSettings : ValueGroup("CommandManager", aliases = listOf("Commands")) {
 
         /**
@@ -153,10 +142,7 @@ object CommandManager : EventListener {
         register(CommandHide)
         register(CommandPanic)
         register(CommandSay)
-        register(CommandTranslate)
-        register(CommandAutoTranslate)
         register(CommandItemRename)
-        register(CommandMarketplace)
         register(CommandToggle)
         register(CommandTargets)
         register(CommandBinds)
@@ -167,17 +153,12 @@ object CommandManager : EventListener {
         register(CommandBind)
         register(CommandAutoAccount)
         register(CommandCenter)
-        register(CommandGoto)
-        register(CommandFollow)
         register(CommandHelp)
         register(CommandRemoteView)
         register(CommandDebug)
         register(CommandFriend)
-        register(CommandLiquidChat)
         register(CommandClient)
-        register(CommandConfig)
         register(CommandLocalConfig)
-        register(CommandAddon)
         register(CommandFakePlayer)
         register(CommandItemGive)
         register(CommandItemSkull)
@@ -187,7 +168,6 @@ object CommandManager : EventListener {
         register(CommandTeleport)
         register(CommandPlayerTeleport)
         register(CommandServerInfo)
-        register(CommandModels)
     }
 
     /**
@@ -254,7 +234,6 @@ object CommandManager : EventListener {
         brigadierDispatcher = null
     }
 
-    @AddonApi
     fun isRootTaken(name: String): Boolean =
         getDispatcher().root.children.any { it.name.equals(name, ignoreCase = true) }
 
@@ -326,7 +305,6 @@ object CommandManager : EventListener {
      *
      * @param cmd The command. If there is no command in it (it is empty or only whitespaces), this method is a no op
      */
-    @AddonApi
     @JvmName("execute")
     fun execute(cmd: String) {
         val normalized = normalizeCommandSpaces(cmd.trim())

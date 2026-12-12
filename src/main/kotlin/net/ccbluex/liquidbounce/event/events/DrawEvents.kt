@@ -23,7 +23,6 @@ import com.mojang.blaze3d.pipeline.RenderTarget
 import com.mojang.blaze3d.vertex.PoseStack
 import net.ccbluex.liquidbounce.annotations.Tag
 import net.ccbluex.liquidbounce.event.Event
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.ccbluex.liquidbounce.render.WorldRenderEnvironment
 import net.ccbluex.liquidbounce.render.effect.ShaderLayer
 import net.ccbluex.liquidbounce.render.getDynamicTransformsUniform
@@ -39,7 +38,6 @@ object GameRenderEvent : Event()
 @Tag("screenRender")
 class ScreenRenderEvent(val context: GuiGraphicsExtractor, val partialTicks: Float) : Event()
 
-@AddonApi
 @Tag("worldRender")
 class WorldRenderEvent(
     val poseStack: PoseStack,
@@ -86,7 +84,6 @@ class WorldFeatureSubmitEvent(
     val submitNodeStorage: SubmitNodeStorage,
 ) : Event()
 
-@AddonApi
 @Tag("overlayRender")
 class OverlayRenderEvent(
     val context: GuiGraphicsExtractor,

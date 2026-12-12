@@ -209,7 +209,7 @@ internal fun FormattedCharSequence.withReplacements(replacements: Replacements):
 /**
  * A [FormattedCharSequence] that substitutes the matches of [replacements] while it is accepted.
  *
- * The indices of [org.ahocorasick.trie.Emit] count UTF-16 code units of the plain text built from
+ * The indices of [NameProtectEmit] count UTF-16 code units of the plain text built from
  * the receiver, which is not the index the sink is handed: that one restarts per style part and
  * skips the legacy formatting codes, so positions are accumulated with `Character.charCount`.
  *

@@ -19,7 +19,6 @@
 package net.ccbluex.liquidbounce.utils.aiming.data
 
 import net.ccbluex.liquidbounce.annotations.ValueClassCandidate
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.ccbluex.liquidbounce.utils.aiming.RotationManager
 import net.ccbluex.liquidbounce.utils.aiming.utils.RotationUtil
 import net.ccbluex.liquidbounce.utils.aiming.utils.RotationUtil.angleDifference
@@ -36,7 +35,6 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.roundToInt
 
-@AddonApi
 @ValueClassCandidate
 @JvmRecord
 data class Rotation @JvmOverloads constructor(

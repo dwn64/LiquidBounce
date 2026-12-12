@@ -36,32 +36,22 @@ import net.ccbluex.liquidbounce.LiquidBounce
 import net.ccbluex.liquidbounce.api.core.HttpClient
 import net.ccbluex.liquidbounce.api.core.ioScope
 import net.ccbluex.liquidbounce.api.core.renderScope
-import net.ccbluex.liquidbounce.api.thirdparty.lookupUuidByName
-import net.ccbluex.liquidbounce.api.thirdparty.mojang.model.ChangeSkinRequest
-import net.ccbluex.liquidbounce.api.thirdparty.mojang.service.MinecraftServicesApi
 import net.ccbluex.liquidbounce.config.gson.serializer.minecraft.accountType
 import net.ccbluex.liquidbounce.config.types.group.Mode
 import net.ccbluex.liquidbounce.config.types.group.ModeValueGroup
 import net.ccbluex.liquidbounce.config.types.list.Tagged
 import net.ccbluex.liquidbounce.event.events.SessionEvent
 import net.ccbluex.liquidbounce.event.handler
-import net.ccbluex.liquidbounce.features.account.AccountService
-import net.ccbluex.liquidbounce.features.account.SessionWithService
 import net.ccbluex.liquidbounce.features.module.ClientModule
 import net.ccbluex.liquidbounce.features.module.ModuleCategories
-import net.ccbluex.liquidbounce.utils.client.OkHttpUtils.asRequestBody
-import net.ccbluex.liquidbounce.utils.client.OkHttpUtils.toRequestBody
 import net.ccbluex.liquidbounce.utils.client.chat
 import net.ccbluex.liquidbounce.utils.render.readNativeImage
 import net.ccbluex.liquidbounce.utils.render.registerTexture
 import net.minecraft.client.multiplayer.PlayerInfo
-import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.core.ClientAsset
 import net.minecraft.core.UUIDUtil
 import net.minecraft.world.entity.player.PlayerModelType
 import net.minecraft.world.entity.player.PlayerSkin
-import okhttp3.MultipartBody
-import retrofit2.HttpException
 import java.io.IOException
 import java.util.concurrent.CancellationException
 import java.util.function.Supplier
@@ -69,15 +59,8 @@ import kotlin.time.Duration.Companion.seconds
 
 object ModuleSkinChanger : ClientModule("SkinChanger", ModuleCategories.RENDER) {
 
-    /**
-     * Changes the player model by forcefully modifying
-     * [AbstractClientPlayer.getSkin],
-     * as PlayerListEntry is unreliable on some servers.
-     */
     private val allowMixinAbstractClientPlayerEntity by boolean("ForceOverride", false)
-
     private val uploadSkin = boolean("UploadSkin", false)
-
     private val mode = choices("Mode", 0) {
         arrayOf(SkinProvider.OtherPlayer, SkinProvider.LocalFile)
     }
@@ -91,10 +74,15 @@ object ModuleSkinChanger : ClientModule("SkinChanger", ModuleCategories.RENDER) 
 
     init {
         ioScope.launch {
-            // rapid triggers (typing a name, switching mode) collapse into one upload
             uploadSkinFlow.debounce(DEBOUNCE_DURATION).filter { canUploadSkin() }.collectLatest {
                 logger.info("Uploading skin...")
-                mode.activeMode.uploadSkin()
+                runCatching {
+                    mode.activeMode.uploadSkin()
+                }.onFailure { e ->
+                    if (e !is CancellationException) {
+                        logger.error("Failed to upload skin", e)
+                    }
+                }
             }
         }
 
@@ -140,7 +128,6 @@ object ModuleSkinChanger : ClientModule("SkinChanger", ModuleCategories.RENDER) 
             init {
                 username.asStateFlow().debounceUntilInGame { username ->
                     skinTextures = textureSupplier(username)
-
                     triggerUpload()
                 }
             }
@@ -149,17 +136,15 @@ object ModuleSkinChanger : ClientModule("SkinChanger", ModuleCategories.RENDER) 
 
             private suspend fun textureSupplier(username: String): Supplier<PlayerSkin> {
                 val profile = withContext(Dispatchers.IO) {
-                    val uuid = lookupUuidByName(username) ?: UUIDUtil.createOfflinePlayerUUID(username)
+                    val uuid = HttpClient.lookupUuidByName(username) ?: UUIDUtil.createOfflinePlayerUUID(username)
                     mc.services.sessionService.fetchProfile(uuid, false)?.profile
                         ?: GameProfile(uuid, username)
                 }
-
                 return PlayerInfo.createSkinLookup(profile)
             }
 
             override suspend fun uploadSkin() {
-                val uuid = lookupUuidByName(username.get()) ?: return
-
+                val uuid = HttpClient.lookupUuidByName(username.get()) ?: return
                 val profile = withContext(Dispatchers.IO) {
                     mc.services.sessionService.fetchProfile(uuid, false)
                 } ?: return
@@ -170,18 +155,13 @@ object ModuleSkinChanger : ClientModule("SkinChanger", ModuleCategories.RENDER) 
                 } else {
                     PlayerModelType.WIDE
                 }
-
-                request {
-                    changeSkin(ChangeSkinRequest(variant.variant, skinTexture.url))
-                }
+                HttpClient.changeMojangSkin(variant.variant, skinTexture.url)
             }
         }
 
         object LocalFile : SkinProvider("File"), ClientAsset.Texture {
             private val image = file("Image", supportedExtensions = ["png"])
-
             private val skinType by enumChoice("Model", ModelChoice.WIDE)
-
             private val identifier = LiquidBounce.identifier("skin-changer-from-file")
 
             override fun id() = identifier
@@ -198,9 +178,9 @@ object ModuleSkinChanger : ClientModule("SkinChanger", ModuleCategories.RENDER) 
 
             override val skinTextures = Supplier {
                 PlayerSkin(
-                    this, // body
-                    null, // cape
-                    null, // elytra
+                    this,
+                    null,
+                    null,
                     skinType.type,
                     false,
                 )
@@ -208,15 +188,12 @@ object ModuleSkinChanger : ClientModule("SkinChanger", ModuleCategories.RENDER) 
 
             init {
                 image.asStateFlow().filter { it.isFile && it.canRead() }.debounceUntilInGame { file ->
-                    // New texture will replace the old one
                     val nativeImage = withContext(Dispatchers.IO) {
                         file.readNativeImage()
                     }
-
                     withContext(Dispatchers.Main) {
                         nativeImage.registerTexture(identifier)
                     }
-
                     triggerUpload()
                 }
             }
@@ -226,16 +203,10 @@ object ModuleSkinChanger : ClientModule("SkinChanger", ModuleCategories.RENDER) 
                 if (!file.isFile || !file.canRead()) {
                     return
                 }
-
-                request {
-                    uploadSkin(
-                        toRequestBody(skinType.type.variant, HttpClient.MediaTypes.TEXT_PLAIN),
-                        MultipartBody.Part.createFormData(
-                            name = "file",
-                            filename = "skin.png",
-                            body = asRequestBody(file, HttpClient.MediaTypes.IMAGE_PNG)
-                        )
-                    )
+                try {
+                    HttpClient.uploadMojangSkin(skinType.type.variant, file)
+                } catch (e: IOException) {
+                    logger.error("Failed to upload skin", e)
                 }
             }
         }
@@ -266,28 +237,7 @@ object ModuleSkinChanger : ClientModule("SkinChanger", ModuleCategories.RENDER) 
         uploadSkinFlow.tryEmit(Unit)
     }
 
-    private inline fun request(block: MinecraftServicesApi.() -> Unit) {
-        try {
-            HttpClient.mojangApiClient.mcServicesApi.block()
-        } catch (e: HttpException) {
-            logger.error("Failed to upload skin: ${e.code()} ${e.message()}", e)
-        } catch (e: IOException) {
-            logger.error("Failed to upload skin", e)
-        }
-    }
+    private fun canUploadSkin(): Boolean =
+        running && uploadSkin.get() && mc.user.accountType != "legacy"
 
-    private fun canUploadSkin(): Boolean {
-        if (!running || !uploadSkin.get() || mc.user.accountType == "legacy") {
-            return false
-        }
-
-        // Uploading goes to Mojang with the session's access token, which a custom authentication
-        // endpoint's token is not valid for.
-        if (SessionWithService.getService(mc.user) == AccountService.THEALTENING) {
-            logger.info("Skipped skin upload as custom authentication endpoint is used")
-            return false
-        }
-
-        return true
-    }
 }

@@ -22,16 +22,12 @@ import com.mojang.blaze3d.platform.IconSet
 import kotlinx.coroutines.cancel
 import net.ccbluex.liquidbounce.api.core.ioScope
 import net.ccbluex.liquidbounce.config.ConfigSystem
-import net.ccbluex.liquidbounce.features.addon.AddonInstaller
-import net.ccbluex.liquidbounce.features.addon.AddonManager
 import net.ccbluex.liquidbounce.event.EventManager
 import net.ccbluex.liquidbounce.event.EventManager.callEvent
 import net.ccbluex.liquidbounce.event.events.ClientShutdownEvent
 import net.ccbluex.liquidbounce.features.command.CommandManager
 import net.ccbluex.liquidbounce.features.module.ModuleManager
 import net.ccbluex.liquidbounce.features.module.modules.render.hitfx.HitFXRegistry
-import net.ccbluex.liquidbounce.integration.screen.ScreenManager
-import net.ccbluex.liquidbounce.integration.theme.ThemeSounds
 import net.ccbluex.liquidbounce.utils.client.mc
 import net.ccbluex.liquidbounce.utils.client.modmenu.ModMenuCompatibility
 import net.fabricmc.loader.impl.FabricLoaderImpl
@@ -49,21 +45,11 @@ object SelfDestruct {
 
     var isDestructed = false
 
-    private val clientModIds: Set<String>
-        get() = buildSet {
-            add("liquidbounce")
-            AddonManager.addons.forEach { add(it.id) }
-        }
-
-    /**
-     * Attempt to destruct the client
-     */
     fun destructClient() {
         isDestructed = true
         mc.schedule(::restoreVanilla)
         removeTraces()
 
-        // Cancel all async tasks
         ioScope.cancel()
 
         callEvent(ClientShutdownEvent)
@@ -73,13 +59,10 @@ object SelfDestruct {
 
     internal fun removeTraces() {
         if (modMenuPresent) {
-            for (id in clientModIds) {
-                ModMenuCompatibility.INSTANCE.removeModUnchecked(id)
-            }
+            ModMenuCompatibility.INSTANCE.removeModUnchecked("liquidbounce")
         }
 
         HitFXRegistry.unregisterSounds()
-        ThemeSounds.unregister()
 
         mc.gui.hud.chat.recentChat.removeIf {
             it.startsWith(CommandManager.GlobalSettings.prefix)
@@ -87,8 +70,6 @@ object SelfDestruct {
     }
 
     internal fun disableModules() {
-        // Be careful to not trigger ConfigManager saving, but this should be prevented by [isDestructed]
-        // and unregistering all events
         for (module in ModuleManager) {
             module.enabled = false
         }
@@ -96,7 +77,6 @@ object SelfDestruct {
     }
 
     internal fun restoreVanilla() {
-        ScreenManager.restoreOriginalScreen()
         mc.updateTitle()
         mc.window.setIcon(
             mc.vanillaPackResources.fullResources(),
@@ -105,30 +85,23 @@ object SelfDestruct {
     }
 
     fun wipeClient() = thread(name = "wipe-client") {
-        // Wait for the client to be destructed
         sleep(1000L)
 
-        // Clear log folder
         mc.gameDirectory.resolve("logs").listFiles()?.forEach {
             runCatching {
                 it.delete()
             }
         }
 
-        // Delete LiquidBounce folder and its content
         runCatching {
             ConfigSystem.rootFolder.deleteRecursively()
         }
 
-        val idsToWipe = clientModIds
-
         FabricLoaderImpl.INSTANCE.allMods.filter {
-            it.metadata.id in idsToWipe
+            it.metadata.id == "liquidbounce"
         }.forEach { mod ->
-            // Delete JAR file
             runCatching {
                 val origin = mod.origin
-
                 for (path in origin.paths) {
                     runCatching {
                         path.deleteIfExists()
@@ -136,16 +109,11 @@ object SelfDestruct {
                 }
             }
 
-            // Remove from Fabric Loader Impl
             runCatching {
                 FabricLoaderImpl.INSTANCE.modsInternal.remove(mod)
             }
         }
 
-        // Jars staged this session belong to no mod container yet.
-        AddonInstaller.wipeManagedJars()
-
-        // History clear
         mc.gui.hud.chat.clearMessages(true)
     }
 

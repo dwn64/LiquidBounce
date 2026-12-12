@@ -20,10 +20,9 @@ package net.ccbluex.liquidbounce.utils.io
 
 import it.unimi.dsi.fastutil.ints.IntIterator
 import it.unimi.dsi.fastutil.longs.LongArrayList
-import okio.Buffer
+import java.io.ByteArrayOutputStream
 import java.io.Closeable
-import java.io.EOFException
-import java.io.File
+import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
@@ -33,36 +32,31 @@ import java.util.stream.IntStream
 import java.util.stream.StreamSupport
 
 private const val NEWLINE: Byte = '\n'.code.toByte()
+private const val REPLACEMENT_CHAR = 0xFFFD
 
 private val READ = setOf(StandardOpenOption.READ)
 
-/**
- * Reads the UTF-8 code points of [path] chunk by chunk, the file is never loaded into memory.
- *
- * A new chunk is only read from the [FileChannel] once the buffered data was consumed, so the
- * memory usage stays at [DEFAULT_BUFFER_SIZE]. With [cyclic] the reader wraps around to the
- * beginning of the file instead of ending.
- */
 internal class CodePointReader(
     private val path: Path,
     private val cyclic: Boolean,
 ) : IntIterator, Closeable {
 
     private val channel = FileChannel.open(path, READ)
-    private val buffer = Buffer()
-    private var offset = 0L
+    private val raw = ByteArray(DEFAULT_BUFFER_SIZE)
+    private val byteBuffer = ByteBuffer.wrap(raw)
+    private var bufPos = 0
+    private var bufLimit = 0
+    private var fileOffset = 0L
     private var lookahead = 0
     private var hasLookahead = false
 
-    /** @return the next code point, or `-1` if the data is exhausted. */
     private fun advance(): Int {
         var rewinds = 0
         while (true) {
-            if (buffer.size > 0L) {
-                try {
-                    return buffer.readUtf8CodePoint()
-                } catch (_: EOFException) {
-                    // The chunk ends inside of a multi-byte code point, read more data first.
+            if (bufPos < bufLimit) {
+                val decoded = tryDecodeUtf8()
+                if (decoded >= 0) {
+                    return decoded
                 }
             }
             if (refill()) {
@@ -75,20 +69,73 @@ internal class CodePointReader(
         }
     }
 
-    /** @return whether more data was read, `false` at the end of the file. */
+    private fun tryDecodeUtf8(): Int {
+        val available = bufLimit - bufPos
+        val b0 = raw[bufPos].toInt() and 0xFF
+        val expectedLength = utf8SequenceLength(b0)
+        if (expectedLength == 0) {
+            bufPos++
+            return REPLACEMENT_CHAR
+        }
+        if (available < expectedLength) {
+            return -1
+        }
+        if (expectedLength == 1) {
+            bufPos++
+            return b0
+        }
+        return decodeMultiByte(b0, expectedLength)
+    }
+
+    private fun decodeMultiByte(firstByte: Int, length: Int): Int {
+        var codePoint = when (length) {
+            2 -> firstByte and 0x1F
+            3 -> firstByte and 0x0F
+            else -> firstByte and 0x07
+        }
+        for (i in 1 until length) {
+            val next = raw[bufPos + i].toInt() and 0xFF
+            if ((next and 0xC0) != 0x80) {
+                bufPos += i
+                return REPLACEMENT_CHAR
+            }
+            codePoint = (codePoint shl 6) or (next and 0x3F)
+        }
+        bufPos += length
+        return codePoint
+    }
+
+    private fun utf8SequenceLength(firstByte: Int): Int = when {
+        firstByte < 0x80 -> 1
+        (firstByte and 0xE0) == 0xC0 -> 2
+        (firstByte and 0xF0) == 0xE0 -> 3
+        (firstByte and 0xF8) == 0xF0 -> 4
+        else -> 0
+    }
+
     private fun refill(): Boolean {
-        val read = channel.transferTo(offset, DEFAULT_BUFFER_SIZE.toLong(), buffer)
-        if (read <= 0L) {
+        val remaining = bufLimit - bufPos
+        if (remaining > 0 && bufPos > 0) {
+            raw.copyInto(raw, destinationOffset = 0, startIndex = bufPos, endIndex = bufLimit)
+        }
+        bufPos = 0
+        bufLimit = remaining
+        byteBuffer.limit(raw.size)
+        byteBuffer.position(remaining)
+
+        val read = channel.read(byteBuffer, fileOffset)
+        if (read <= 0) {
             return false
         }
-        offset += read
+        fileOffset += read
+        bufLimit += read
         return true
     }
 
-    /** Continues at the beginning of the file, the next [refill] picks up the current content. */
     private fun rewind() {
-        offset = 0L
-        buffer.clear()
+        fileOffset = 0L
+        bufPos = 0
+        bufLimit = 0
     }
 
     override fun hasNext(): Boolean {
@@ -122,54 +169,58 @@ internal class CodePointReader(
 
 }
 
-/**
- * Reads the line starting at the byte [offset] of [path], UTF-8 decoded and without its terminator.
- */
 internal fun readUtf8LineAt(path: Path, offset: Long): String {
     FileChannel.open(path, READ).use { channel ->
-        val buffer = Buffer()
-        var appended = 0L
+        channel.position(offset)
+        val output = ByteArrayOutputStream()
+        val buffer = ByteBuffer.allocate(DEFAULT_BUFFER_SIZE)
+        val backing = buffer.array()
         while (true) {
-            val newline = buffer.indexOf(NEWLINE)
-            if (newline >= 0L) {
-                return buffer.readUtf8(newline).trimEnd { it == '\r' }
+            buffer.clear()
+            val read = channel.read(buffer)
+            if (read <= 0) {
+                return String(output.toByteArray(), Charsets.UTF_8).trimEnd('\r')
             }
-
-            val read = channel.transferTo(offset + appended, DEFAULT_BUFFER_SIZE.toLong(), buffer)
-            if (read <= 0L) {
-                return buffer.readUtf8()
+            val newlineIdx = findNewline(backing, read)
+            if (newlineIdx >= 0) {
+                output.write(backing, 0, newlineIdx)
+                return String(output.toByteArray(), Charsets.UTF_8).trimEnd('\r')
             }
-            appended += read
+            output.write(backing, 0, read)
         }
     }
 }
 
-/**
- * Scans the byte offset of every line start in [file], chunk by chunk.
- *
- * An offset without any content behind it is not reported, so neither an empty file nor a trailing
- * newline yields an empty last line.
- */
+private fun findNewline(bytes: ByteArray, length: Int): Int {
+    for (i in 0 until length) {
+        if (bytes[i] == NEWLINE) {
+            return i
+        }
+    }
+    return -1
+}
+
 internal fun scanLineStarts(file: Path): LongArrayList {
     val starts = LongArrayList()
     var size = 0L
 
     FileChannel.open(file, READ).use { channel ->
-        val buffer = Buffer()
+        val buffer = ByteBuffer.allocate(DEFAULT_BUFFER_SIZE)
+        val backing = buffer.array()
         while (true) {
-            val read = channel.transferTo(size, DEFAULT_BUFFER_SIZE.toLong(), buffer)
-            if (read <= 0L) {
+            buffer.clear()
+            val read = channel.read(buffer)
+            if (read <= 0) {
                 break
             }
 
-            var newline = buffer.indexOf(NEWLINE)
-            while (newline >= 0L) {
-                starts.add(size + newline + 1)
-                newline = buffer.indexOf(NEWLINE, newline + 1)
+            for (i in 0 until read) {
+                if (backing[i] == NEWLINE) {
+                    starts.add(size + i + 1)
+                }
             }
 
             size += read
-            buffer.clear()
         }
     }
 

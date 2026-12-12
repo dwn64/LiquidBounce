@@ -304,7 +304,6 @@ object AutoConfig {
         statusType: AutoSettingsStatusType = AutoSettingsStatusType.BYPASSING,
         modules: Collection<String>? = null,
         includeSpoofers: Boolean = modules == null,
-        marketplaceItemId: Int? = null
     ) {
         this.includeConfiguration = includeConfiguration
 
@@ -360,7 +359,6 @@ object AutoConfig {
 
         jsonObject.add("type", publicGson.toJsonTree(autoSettingsType))
         jsonObject.add("status", publicGson.toJsonTree(statusType))
-        marketplaceItemId?.let { jsonObject.addProperty("marketplaceItemId", it) }
 
         writer.use {
             publicGson.toJson(jsonObject, it)

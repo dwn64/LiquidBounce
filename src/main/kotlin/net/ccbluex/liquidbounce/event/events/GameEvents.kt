@@ -16,7 +16,6 @@
  * You should have received a copy of the GNU General Public License
  * along with LiquidBounce. If not, see <https://www.gnu.org/licenses/>.
  */
-
 package net.ccbluex.liquidbounce.event.events
 
 import com.mojang.blaze3d.platform.InputConstants
@@ -25,9 +24,6 @@ import net.ccbluex.liquidbounce.config.gson.stategies.ProtocolExclude
 import net.ccbluex.liquidbounce.config.types.list.Tagged
 import net.ccbluex.liquidbounce.event.CancellableEvent
 import net.ccbluex.liquidbounce.event.Event
-import net.ccbluex.liquidbounce.features.addon.AddonApi
-import net.ccbluex.liquidbounce.integration.interop.protocol.event.WebSocketEvent
-import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.game.ConnectionDetails
 import net.ccbluex.liquidbounce.utils.entity.cameraDistance
 import net.ccbluex.liquidbounce.utils.movement.DirectionalInput
 import net.minecraft.client.CameraType
@@ -44,15 +40,9 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.item.ItemStack
 import java.util.function.UnaryOperator
 
-@AddonApi
 @Tag("gameTick")
 object GameTickEvent : Event()
 
-/**
- * We can use this event to populate the render task queue with tasks that should be
- * executed in the same frame. This is useful for more responsive task execution
- * and allows to also schedule tasks off-schedule.
- */
 @Tag("gameRenderTaskQueue")
 object GameRenderTaskQueueEvent : Event()
 
@@ -63,13 +53,11 @@ object TickPacketProcessEvent : Event()
 class KeyEvent(
     val key: InputConstants.Key,
     val action: Int,
-) : Event(), WebSocketEvent
+) : Event()
 
-// Input events
 @Tag("inputHandle")
 object InputHandleEvent : Event()
 
-@AddonApi
 @Tag("movementInput")
 class MovementInputEvent(
     var directionalInput: DirectionalInput,
@@ -97,7 +85,7 @@ class MouseRotationEvent(
 ) : CancellableEvent()
 
 @Tag("keybindChange")
-object KeybindChangeEvent : Event(), WebSocketEvent
+object KeybindChangeEvent : Event()
 
 @Tag("keybindIsPressed")
 class KeybindIsPressedEvent(
@@ -118,32 +106,21 @@ class AllowAutoJumpEvent(
     var isAllowed: Boolean,
 ) : Event()
 
-/**
- * All events which are related to the minecraft client
- */
-
 @Tag("session")
 class SessionEvent(
     val session: User,
-) : Event(), WebSocketEvent
+) : Event()
 
-/**
- * Called before [screen] opens, `null` for none. Theme pages get it too; the cached in-game ClickGUI page learns
- * from it when it is shown or hidden. A cancelled one never opens, or the client swaps it for a theme screen.
- */
-@AddonApi
 @Tag("screen")
 class ScreenEvent(
     val screen: Screen?,
-) : CancellableEvent(), WebSocketEvent
+) : CancellableEvent()
 
-@AddonApi
 @Tag("chatSend")
 class ChatSendEvent(
     val message: String,
-) : CancellableEvent(), WebSocketEvent
+) : CancellableEvent()
 
-@AddonApi
 @Tag("chatReceive")
 class ChatReceiveEvent(
     val message: String,
@@ -151,8 +128,7 @@ class ChatReceiveEvent(
     val type: ChatType,
     @ProtocolExclude
     val applyChatDecoration: UnaryOperator<Component>,
-) : CancellableEvent(), WebSocketEvent {
-    @AddonApi
+) : CancellableEvent() {
     enum class ChatType(override val tag: String) : Tagged {
         CHAT_MESSAGE("ChatMessage"),
         DISGUISED_CHAT_MESSAGE("DisguisedChatMessage"),
@@ -168,18 +144,14 @@ class ServerConnectEvent(
     val cookieStorage: TransferState?,
 ) : CancellableEvent()
 
-@Tag("connectionDetails")
-class ConnectionDetailsEvent(val details: ConnectionDetails) : Event(), WebSocketEvent
-
-@AddonApi
 @Tag("disconnect")
-object DisconnectEvent : Event(), WebSocketEvent
+object DisconnectEvent : Event()
 
 @Tag("overlayMessage")
 class OverlayMessageEvent(
     val text: Component,
     val tinted: Boolean,
-) : Event(), WebSocketEvent
+) : Event()
 
 @Tag("perspective")
 object PerspectiveEvent : Event() {

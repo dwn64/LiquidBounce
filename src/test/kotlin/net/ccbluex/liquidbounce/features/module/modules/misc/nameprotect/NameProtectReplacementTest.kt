@@ -25,7 +25,6 @@ import net.ccbluex.fastutil.intListOf
 import net.ccbluex.liquidbounce.render.engine.type.Color4b
 import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
-import org.ahocorasick.trie.Emit
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 
@@ -33,7 +32,7 @@ class NameProtectReplacementTest {
 
     private fun sequenceOf(value: String) = FormattedCharSequence.forward(value, Style.EMPTY)
 
-    private fun replacement(start: Int, end: Int, name: String) = Emit(start, end, name) to
+    private fun replacement(start: Int, end: Int, name: String) = NameProtectEmit(start, end, name) to
         NameProtectMappings.MappingData(name) { REPLACEMENT_COLOR }
 
     private fun render(sequence: FormattedCharSequence): Pair<String, IntList> {

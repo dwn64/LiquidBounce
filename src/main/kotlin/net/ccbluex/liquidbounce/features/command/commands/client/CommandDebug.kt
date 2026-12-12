@@ -16,7 +16,6 @@
  * You should have received a copy of the GNU General Public License
  * along with LiquidBounce. If not, see <https://www.gnu.org/licenses/>.
  */
-
 package net.ccbluex.liquidbounce.features.command.commands.client
 
 import com.google.gson.GsonBuilder
@@ -24,40 +23,29 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 import com.mojang.brigadier.CommandDispatcher
 import net.ccbluex.liquidbounce.LiquidBounce
-import net.ccbluex.liquidbounce.api.thirdparty.LogsApi
 import net.ccbluex.liquidbounce.config.ConfigSystem
 import net.ccbluex.liquidbounce.config.autoconfig.AutoConfig.serializeAutoConfig
+import net.ccbluex.liquidbounce.config.gson.adapter.toUnderlinedString
 import net.ccbluex.liquidbounce.config.gson.publicGson
 import net.ccbluex.liquidbounce.config.gson.serializer.minecraft.accountType
 import net.ccbluex.liquidbounce.config.gson.util.mapToJsonArray
-import net.ccbluex.liquidbounce.config.gson.util.toJsonArray
 import net.ccbluex.liquidbounce.features.command.CommandRegistrar
 import net.ccbluex.liquidbounce.features.command.brigadier.ClientCommandSource
 import net.ccbluex.liquidbounce.features.command.brigadier.register
 import net.ccbluex.liquidbounce.features.global.GlobalSettingsTarget
 import net.ccbluex.liquidbounce.features.module.ModuleManager
 import net.ccbluex.liquidbounce.lang.LanguageManager
-import net.ccbluex.liquidbounce.features.addon.AddonManager
 import net.ccbluex.liquidbounce.utils.client.chat
+import net.ccbluex.liquidbounce.utils.client.clickablePath
 import net.ccbluex.liquidbounce.utils.client.mc
+import net.ccbluex.liquidbounce.utils.client.regular
 import net.ccbluex.liquidbounce.utils.client.usesViaFabricPlus
 import net.ccbluex.liquidbounce.utils.text.asPlainText
-import net.ccbluex.liquidbounce.utils.text.plus
 import net.minecraft.ChatFormatting
 import net.minecraft.SharedConstants
-import net.minecraft.network.chat.ClickEvent
-import net.minecraft.network.chat.Style
-import okio.Buffer
-import java.net.URI
+import java.io.StringWriter
+import java.time.LocalDateTime
 
-/**
- * Debug Command to collect information about the client
- * in order to help developers to fix bugs or help users
- * with their issues.
- *
- * This command will create a JSON file with all the information
- * and upload it together with the latest log to logs.liquidbounce.net.
- */
 object CommandDebug : CommandRegistrar {
 
     private val gson = GsonBuilder()
@@ -69,44 +57,21 @@ object CommandDebug : CommandRegistrar {
             execSuspend {
                 chat("Collecting debug information...".asPlainText(ChatFormatting.GRAY))
 
-                val buffer = Buffer()
+                val configWriter = StringWriter()
+                configWriter.use { serializeAutoConfig(it) }
+                val debugJson = createDebugJson(configWriter.toString())
 
-                buffer.outputStream().writer().use {
-                    serializeAutoConfig(it)
-                }
-                val autoConfig = buffer.readUtf8()
-                val autoConfigPaste = LogsApi.upload(autoConfig)
-                buffer.clear()
+                val debugDir = ConfigSystem.rootFolder.resolve("debug").apply { mkdirs() }
+                val outFile = debugDir.resolve("debug_${LocalDateTime.now().toUnderlinedString()}.json")
+                outFile.bufferedWriter().use { gson.toJson(debugJson, it) }
 
-                val logPaste = LogsApi.readLatestLog()?.let { LogsApi.upload(it) }
-
-                val debugJson = createDebugJson(autoConfigPaste, logPaste)
-                buffer.outputStream().writer().use {
-                    gson.toJson(debugJson, it)
-                }
-                val paste = LogsApi.upload(buffer.readUtf8())
-                buffer.clear()
-
-                chat(
-                    "Debug information has been uploaded to: ".asPlainText(ChatFormatting.GREEN),
-                    paste.asPlainText(Style.EMPTY + ChatFormatting.YELLOW + ClickEvent.OpenUrl(URI(paste))),
-                )
-
-                if (logPaste != null) {
-                    chat(
-                        "Latest log has been uploaded to: ".asPlainText(ChatFormatting.GREEN),
-                        logPaste.asPlainText(Style.EMPTY + ChatFormatting.YELLOW + ClickEvent.OpenUrl(URI(logPaste))),
-                    )
-                }
+                chat(regular("Debug information written to "), clickablePath(outFile))
             }
         }
     }
 
     @Suppress("LongMethod")
-    private fun createDebugJson(
-        autoConfigPaste: String,
-        logPaste: String?
-    ) = JsonObject().apply {
+    private fun createDebugJson(autoConfigJson: String) = JsonObject().apply {
         add("client", JsonObject().apply {
             addProperty("name", LiquidBounce.CLIENT_NAME)
             addProperty("version", LiquidBounce.clientVersion)
@@ -132,12 +97,6 @@ object CommandDebug : CommandRegistrar {
             addProperty("architecture", System.getProperty("os.arch"))
         })
 
-        add("user", JsonObject().apply {
-            addProperty("language", System.getProperty("user.language"))
-            addProperty("country", System.getProperty("user.country"))
-            addProperty("timezone", System.getProperty("user.timezone"))
-        })
-
         add("profile", JsonObject().apply {
             addProperty("name", mc.user.name)
             addProperty("uuid", mc.user.profileId.toString())
@@ -157,22 +116,10 @@ object CommandDebug : CommandRegistrar {
             }
         })
 
-        addProperty("config", autoConfigPaste)
-        addProperty("log", logPaste)
+        addProperty("config", autoConfigJson)
 
         add("activeModules", ModuleManager.filter { it.running }.mapToJsonArray { module ->
             JsonPrimitive(module.name)
-        })
-
-        add("addons", AddonManager.addons.mapToJsonArray { addon ->
-            JsonObject().apply {
-                addProperty("id", addon.id)
-                addProperty("name", addon.displayName)
-                addProperty("version", addon.version)
-                add("authors", addon.authors.toJsonArray())
-                addProperty("state", addon.state.name)
-                addProperty("modules", addon.registeredModules.size)
-            }
         })
 
         add("enemies", ConfigSystem.serializeValueGroup(GlobalSettingsTarget.combat, publicGson))

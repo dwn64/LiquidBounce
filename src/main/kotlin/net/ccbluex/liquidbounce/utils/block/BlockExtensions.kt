@@ -31,7 +31,6 @@ import net.ccbluex.liquidbounce.common.ShapeFlag
 import net.ccbluex.liquidbounce.common.TweakedMethods
 import net.ccbluex.liquidbounce.event.EventManager
 import net.ccbluex.liquidbounce.event.events.BlockBreakingProgressEvent
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.ccbluex.liquidbounce.render.FULL_BOX
 import net.ccbluex.liquidbounce.utils.aiming.data.Rotation
 import net.ccbluex.liquidbounce.utils.block.targetfinding.BlockOffsetOptions
@@ -137,13 +136,10 @@ import kotlin.math.floor
 
 fun Vec3i.toBlockPos() = BlockPos(this.x, this.y, this.z)
 
-@AddonApi
 val BlockPos.state: BlockState? get() = mc.level?.getBlockState(this)
 
-@AddonApi
 val BlockPos.stateOrEmpty: BlockState get() = state ?: Blocks.VOID_AIR.defaultBlockState()
 
-@AddonApi
 fun BlockPos.getBlock(): Block? = state?.block
 
 fun BlockPos.getCenterDistanceSquared() = this.distToCenterSqr(player.position())
@@ -170,7 +166,6 @@ val BlockPos.immutable: BlockPos get() = if (this is BlockPos.MutableBlockPos) t
  *
  * Returns [FULL_BOX] when block is air or does not exist.
  */
-@AddonApi
 val BlockPos.outlineBox: AABB
     get() {
         val blockState = state ?: return FULL_BOX
@@ -484,7 +479,6 @@ val BlockHitResult.targetBlockPos: BlockPos get() = this.blockPos.relative(this.
  * @param rotation rotation used to produce [hitResult]
  * @see net.minecraft.client.Minecraft.startUseItem
  */
-@AddonApi
 @JvmOverloads
 fun doPlacement(
     hitResult: BlockHitResult,
@@ -558,7 +552,6 @@ private inline fun handleActionsOnAccept(
  *
  * @return false when there is nothing to place against or the spot is out of reach
  */
-@AddonApi
 @JvmOverloads
 fun doPlacement(
     pos: BlockPos,
@@ -583,7 +576,6 @@ fun doPlacement(
  *
  * @return false when [pos] is not in reach
  */
-@AddonApi
 @JvmOverloads
 fun doBreak(pos: BlockPos, immediate: Boolean = false, swingMode: SwingMode = SwingMode.DO_NOT_HIDE): Boolean {
     val hit = traceFromPlayer(Rotation.lookingAt(Vec3.atCenterOf(pos), player.eyePosition))
@@ -597,7 +589,6 @@ fun doBreak(pos: BlockPos, immediate: Boolean = false, swingMode: SwingMode = Sw
 /**
  * Breaks the block
  */
-@AddonApi
 @JvmOverloads
 fun doBreak(
     rayTraceResult: BlockHitResult,
@@ -712,7 +703,6 @@ fun Block?.isInteractable(blockState: BlockState?): Boolean {
         || this is TrapDoorBlock
 }
 
-@AddonApi
 val BlockState?.isInteractable: Boolean get() = this?.block?.isInteractable(this) ?: false
 
 fun BlockPos.hasAnySolidPlacementNeighbor(): Boolean {

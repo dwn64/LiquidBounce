@@ -23,8 +23,6 @@ import net.ccbluex.liquidbounce.annotations.Tag
 import net.ccbluex.liquidbounce.event.CancellableEvent
 import net.ccbluex.liquidbounce.event.Event
 import net.ccbluex.liquidbounce.event.EventState
-import net.ccbluex.liquidbounce.features.addon.AddonApi
-import net.ccbluex.liquidbounce.integration.interop.protocol.event.WebSocketEvent
 import net.minecraft.tags.TagKey
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
@@ -39,12 +37,11 @@ import net.minecraft.world.phys.Vec3
 class HealthUpdateEvent(val health: Float, val food: Int, val saturation: Float, val previousHealth: Float) : Event()
 
 @Tag("death")
-object DeathEvent : Event(), WebSocketEvent
+object DeathEvent : Event()
 
 /**
  * The player killed [victim], going by the death message in chat.
  */
-@AddonApi
 @Tag("playerKill")
 class PlayerKillEvent(val victim: String) : Event()
 
@@ -52,22 +49,18 @@ class PlayerKillEvent(val victim: String) : Event()
  * A death message in chat names the player as the victim. Unlike [DeathEvent] this also covers minigames,
  * which never really kill a player.
  */
-@AddonApi
 @Tag("playerDeath")
 class PlayerDeathEvent(val killer: String?) : Event()
 
-@AddonApi
 @Tag("playerTick")
 class PlayerTickEvent : CancellableEvent()
 
-@AddonApi
 @Tag("playerPostTick")
 object PlayerPostTickEvent : Event()
 
 @Tag("playerMovementTick")
 class PlayerMovementTickEvent : CancellableEvent()
 
-@AddonApi
 @Tag("playerNetworkMovementTick")
 class PlayerNetworkMovementTickEvent(
     val state: EventState,
@@ -81,11 +74,9 @@ class PlayerNetworkMovementTickEvent(
 class PlayerPushOutEvent : CancellableEvent()
 
 
-@AddonApi
 @Tag("playerMove")
 class PlayerMoveEvent(val type: MoverType, var movement: Vec3) : Event()
 
-@AddonApi
 @Tag("playerJump")
 class PlayerJumpEvent(var motion: Float, var yaw: Float) : CancellableEvent()
 

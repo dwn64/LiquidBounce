@@ -16,11 +16,9 @@
  * You should have received a copy of the GNU General Public License
  * along with LiquidBounce. If not, see <https://www.gnu.org/licenses/>.
  */
-
 package net.ccbluex.liquidbounce.features.module.modules.misc
 
-import net.ccbluex.liquidbounce.api.core.HttpException
-import net.ccbluex.liquidbounce.api.services.cdn.ClientCdn.requestStaffList
+import net.ccbluex.liquidbounce.config.ConfigSystem
 import net.ccbluex.liquidbounce.event.events.NotificationEvent
 import net.ccbluex.liquidbounce.event.events.PacketEvent
 import net.ccbluex.liquidbounce.event.events.ServerConnectEvent
@@ -37,53 +35,39 @@ import net.ccbluex.liquidbounce.utils.text.dropPort
 import net.ccbluex.liquidbounce.utils.text.rootDomain
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
 
-/**
- * Notifies you about staff actions.
- */
 object ModuleAntiStaff : ClientModule("AntiStaff", ModuleCategories.MISC) {
 
     private val showInTabList by boolean("ShowInTabList", true)
     private val serverStaffList = hashMapOf<String, Set<String>>()
+    private val staffListsFolder = ConfigSystem.rootFolder.resolve("stafflists")
 
-    override suspend fun enabledEffect() {
+    override fun onEnabled() {
         val serverEntry = mc.currentServer ?: return
         val address = serverEntry.ip.dropPort().rootDomain()
-
         if (serverStaffList.containsKey(address)) {
             return
         }
         serverStaffList[address] = emptySet()
-
         loadStaffList(address)
     }
 
     @Suppress("unused")
     val handleServerConnect = sequenceHandler<ServerConnectEvent> { event ->
         val address = event.serverInfo.ip.dropPort().rootDomain()
-
         if (serverStaffList.containsKey(address)) {
             return@sequenceHandler
         }
         serverStaffList[address] = emptySet()
-
-        // Keeps us from loading the staff list multiple times
         tickUntil { inGame && mc.gui.screen() != null }
-
-        // Load the staff list
         loadStaffList(address)
     }
 
     @Suppress("unused")
     private val packetHandler = handler<PacketEvent> { event ->
         val packet = event.packet
-
         if (packet is ClientboundPlayerInfoUpdatePacket) {
-            // playerAdditionEntries returns empty if the packet is not marked with ADD_PLAYER
-            val entries = packet.newEntries()
-
-            for (entry in entries) {
+            for (entry in packet.newEntries()) {
                 val profile = entry.profile ?: continue
-
                 if (isStaff(profile.name)) {
                     alert("staffAlert", profile.name)
                 }
@@ -91,25 +75,24 @@ object ModuleAntiStaff : ClientModule("AntiStaff", ModuleCategories.MISC) {
         }
     }
 
-    suspend fun loadStaffList(address: String) {
-        try {
-            val staffs = requestStaffList(address)
+    fun loadStaffList(address: String) {
+        val file = staffListsFolder.resolve("$address.txt")
+        if (!file.isFile) {
+            notification("AntiStaff", message("noStaffs", address), NotificationEvent.Severity.ERROR)
+            return
+        }
+        runCatching {
+            val staffs = file.readLines().map(String::trim).filter(String::isNotEmpty).toSet()
             serverStaffList[address] = staffs
-
             logger.info("[AntiStaff] Loaded ${staffs.size} staff member for $address")
-            notification("AntiStaff", message("staffsLoaded", staffs.size, address),
-                NotificationEvent.Severity.SUCCESS)
-        } catch (httpException: HttpException) {
-            when (httpException.code) {
-                404 -> notification("AntiStaff", message("noStaffs", address),
-                    NotificationEvent.Severity.ERROR)
-                else -> notification("AntiStaff", message("staffsFailed", address,
-                    httpException.code), NotificationEvent.Severity.ERROR)
-            }
-        } catch (exception: Exception) {
+            notification("AntiStaff", message("staffsLoaded", staffs.size, address), NotificationEvent.Severity.SUCCESS)
+        }.onFailure { exception ->
             logger.error("Failed to load staff list of $address", exception)
-            notification("AntiStaff", message("staffsFailed", address,
-                exception.javaClass.simpleName), NotificationEvent.Severity.ERROR)
+            notification(
+                "AntiStaff",
+                message("staffsFailed", address, exception.javaClass.simpleName),
+                NotificationEvent.Severity.ERROR
+            )
         }
     }
 
@@ -117,7 +100,6 @@ object ModuleAntiStaff : ClientModule("AntiStaff", ModuleCategories.MISC) {
         if (!showInTabList || !running || !enabled) {
             return false
         }
-
         return isStaff(username)
     }
 
@@ -125,17 +107,12 @@ object ModuleAntiStaff : ClientModule("AntiStaff", ModuleCategories.MISC) {
         val serverEntry = mc.currentServer ?: return false
         val serverAddress = serverEntry.ip?.dropPort()?.rootDomain() ?: return false
         val staffs = serverStaffList[serverAddress] ?: return false
-
         return staffs.contains(username)
-
     }
 
-    /**
-     * Alert the user about staff watching them.
-     */
     private fun alert(key: String, username: String? = null) {
-        val message = message(key, username ?: "")
-        notification("Staff Detected", message, NotificationEvent.Severity.INFO)
+        val msg = message(key, username ?: "")
+        notification("Staff Detected", msg, NotificationEvent.Severity.INFO)
         chat(
             warning(message(key, username ?: "")),
             metadata = MessageMetadata(id = "${this.name}#${username ?: "generic"}")

@@ -16,51 +16,16 @@
  * You should have received a copy of the GNU General Public License
  * along with LiquidBounce. If not, see <https://www.gnu.org/licenses/>.
  */
-
 package net.ccbluex.liquidbounce.event.events
 
-import com.google.gson.annotations.SerializedName
-import net.ccbluex.axochat.protocol.Channel
-import net.ccbluex.axochat.user.Author
-import net.ccbluex.axochat.user.LegacyUser
 import net.ccbluex.liquidbounce.annotations.Tag
-import net.ccbluex.liquidbounce.config.gson.accessibleInteropGson
-import net.ccbluex.liquidbounce.config.gson.stategies.ProtocolExclude
 import net.ccbluex.liquidbounce.config.types.Value
-import net.ccbluex.liquidbounce.config.types.group.ValueGroup
-import net.ccbluex.liquidbounce.config.types.list.Tagged
 import net.ccbluex.liquidbounce.event.CancellableEvent
 import net.ccbluex.liquidbounce.event.Event
-import net.ccbluex.liquidbounce.features.addon.AddonApi
-import net.ccbluex.liquidbounce.features.misc.proxy.Proxy
-import net.ccbluex.liquidbounce.integration.interop.protocol.event.WebSocketEvent
-import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.game.PlayerData
-import net.ccbluex.liquidbounce.integration.screen.CustomScreenType
-import net.ccbluex.liquidbounce.integration.theme.component.HudComponent
-import net.ccbluex.liquidbounce.render.engine.type.Color4b
 import net.ccbluex.liquidbounce.utils.block.bed.BedState
 import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.world.level.GameType
 import net.minecraft.world.level.block.Block
-
-@Tag("themeColorChange")
-class ThemeColorChangeEvent(val themeId: String, val name: String, val value: Color4b) : Event(), WebSocketEvent
-
-@Deprecated(
-    "The `clickGuiScaleChange` event has been deprecated.",
-    ReplaceWith("ClickGuiScaleChangeEvent"),
-    DeprecationLevel.WARNING
-)
-@Tag("clickGuiScaleChange")
-class ClickGuiScaleChangeEvent(val value: Float) : Event(), WebSocketEvent
-
-@Tag("clickGuiValueChange")
-class ClickGuiValueChangeEvent(val configurable: ValueGroup) : Event(), WebSocketEvent {
-    override val serializeAsync get() = false
-}
-
-@Tag("spaceSeperatedNamesChange")
-class SpaceSeperatedNamesChangeEvent(val value: Boolean) : Event(), WebSocketEvent
 
 @Tag("clientStart")
 object ClientStartEvent : Event()
@@ -69,155 +34,41 @@ object ClientStartEvent : Event()
 object ClientShutdownEvent : Event()
 
 @Tag("clientLanguageChanged")
-class ClientLanguageChangedEvent : Event(), WebSocketEvent
+class ClientLanguageChangedEvent : Event()
 
 @Tag("valueChanged")
-class ValueChangedEvent(val value: Value<*>) : Event(), WebSocketEvent
+class ValueChangedEvent(val value: Value<*>) : Event()
 
 @Tag("moduleActivation")
-class ModuleActivationEvent(val moduleName: String) : Event(), WebSocketEvent
+class ModuleActivationEvent(val moduleName: String) : Event()
 
-@AddonApi
 @Tag("moduleToggle")
-class ModuleToggleEvent(val moduleName: String, val hidden: Boolean, val enabled: Boolean) : Event(), WebSocketEvent
+class ModuleToggleEvent(val moduleName: String, val hidden: Boolean, val enabled: Boolean) : Event()
 
-@AddonApi
 @Tag("refreshArrayList")
-object RefreshArrayListEvent : Event(), WebSocketEvent
+object RefreshArrayListEvent : Event()
 
-@AddonApi
 @Tag("friendChange")
 class FriendChangeEvent(val name: String, val added: Boolean) : Event()
 
-@AddonApi
 @Tag("notification")
-class NotificationEvent(val title: String, val message: String, val severity: Severity) : Event(), WebSocketEvent {
-    @AddonApi
+class NotificationEvent(val title: String, val message: String, val severity: Severity) : Event() {
     enum class Severity {
         INFO, SUCCESS, ERROR, ENABLED, DISABLED
     }
 }
 
 @Tag("gameModeChange")
-class GameModeChangeEvent(val gameMode: GameType) : Event(), WebSocketEvent
-
-@Tag("targetChange")
-class TargetChangeEvent(val target: PlayerData?) : Event(), WebSocketEvent
+class GameModeChangeEvent(val gameMode: GameType) : Event()
 
 @Tag("blockCountChange")
-class BlockCountChangeEvent(val nextBlock: Block?, val count: Int?) : Event(), WebSocketEvent
+class BlockCountChangeEvent(val nextBlock: Block?, val count: Int?) : Event()
 
 @Tag("bedStateChange")
-class BedStateChangeEvent(val bedStates: Collection<BedState>) : Event(), WebSocketEvent
-
-@Tag("clientChatStateChange")
-class ClientChatStateChange(val state: State) : Event(), WebSocketEvent {
-    enum class State {
-        @SerializedName("connecting")
-        CONNECTING,
-
-        @SerializedName("connected")
-        CONNECTED,
-
-        @SerializedName("logon")
-        LOGGING_IN,
-
-        @SerializedName("loggedIn")
-        LOGGED_IN,
-
-        @SerializedName("disconnected")
-        DISCONNECTED,
-
-        @SerializedName("authenticationFailed")
-        AUTHENTICATION_FAILED,
-    }
-}
-
-@Tag("clientChatMessage")
-class ClientChatMessageEvent(
-    val user: LegacyUser,
-    val message: String,
-    val chatGroup: ChatGroup,
-    /**
-     * `null` on protocol 1, as are [author] and [id]. The theme tells channels apart by [chatGroup].
-     */
-    @field:ProtocolExclude
-    val channel: Channel? = null,
-    val author: Author? = null,
-    val id: Long? = null,
-) : Event(), WebSocketEvent {
-    enum class ChatGroup(override val tag: String) : Tagged {
-        @SerializedName("public")
-        PUBLIC_CHAT("PublicChat"),
-
-        @SerializedName("private")
-        PRIVATE_CHAT("PrivateChat"),
-    }
-}
-
-@Tag("clientChatError")
-class ClientChatErrorEvent(val error: String, val code: String? = null) : Event(), WebSocketEvent
-
-@Tag("accountManagerMessage")
-class AccountManagerMessageEvent(val message: String) : Event(), WebSocketEvent
-
-@Tag("accountManagerLogin")
-class AccountManagerLoginResultEvent(val username: String? = null, val error: String? = null) : Event(), WebSocketEvent
-
-@Tag("accountManagerAddition")
-class AccountManagerAdditionResultEvent(
-    val username: String? = null, val error: String? = null
-) : Event(), WebSocketEvent
-
-@Tag("accountManagerRemoval")
-class AccountManagerRemovalResultEvent(val username: String?) : Event(), WebSocketEvent
-
-@Tag("proxyCheckResult")
-class ProxyCheckResultEvent(val proxy: Proxy? = null, val error: String? = null) : Event(), WebSocketEvent
-
-@Tag("browserReady")
-object BrowserReadyEvent : Event()
-
-@Tag("virtualScreen")
-class VirtualScreenEvent(
-    val type: CustomScreenType,
-    @Deprecated("Use `type` instead") val screenName: String = type.routeName,
-    val action: Action
-) : Event(), WebSocketEvent {
-
-    enum class Action {
-        @SerializedName("open")
-        OPEN,
-
-        @SerializedName("close")
-        CLOSE
-    }
-
-    override val serializeAsync get() = false
-
-}
+class BedStateChangeEvent(val bedStates: Collection<BedState>) : Event()
 
 @Tag("serverPinged")
-class ServerPingedEvent(val server: ServerData) : Event(), WebSocketEvent
-
-@Tag("componentsUpdate")
-class ComponentsUpdateEvent(
-    val source: Source,
-    val components: List<HudComponent>,
-    val themeId: String? = null,
-) : Event(), WebSocketEvent {
-    enum class Source {
-        @SerializedName("native")
-        NATIVE,
-
-        @SerializedName("theme")
-        THEME,
-    }
-
-    override val serializer get() = accessibleInteropGson
-
-    override val serializeAsync get() = false
-}
+class ServerPingedEvent(val server: ServerData) : Event()
 
 @Tag("rotationUpdate")
 object RotationUpdateEvent : Event()
@@ -226,16 +77,7 @@ object RotationUpdateEvent : Event()
 object ResourceReloadEvent : Event()
 
 @Tag("scaleFactorChange")
-class ScaleFactorChangeEvent(val scaleFactor: Int) : Event(), WebSocketEvent
+class ScaleFactorChangeEvent(val scaleFactor: Int) : Event()
 
 @Tag("selectHotbarSlotSilently")
-class SelectHotbarSlotSilentlyEvent(val requester: Any?, val slot: Int): CancellableEvent()
-
-@Tag("browserUrlChange")
-class BrowserUrlChangeEvent(val index: Int, val url: String) : Event(), WebSocketEvent
-
-@Tag("userLoggedIn")
-object UserLoggedInEvent : Event(), WebSocketEvent
-
-@Tag("userLoggedOut")
-object UserLoggedOutEvent : Event(), WebSocketEvent
+class SelectHotbarSlotSilentlyEvent(val requester: Any?, val slot: Int) : CancellableEvent()

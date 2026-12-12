@@ -19,7 +19,7 @@
 
 package net.ccbluex.liquidbounce.utils.aiming.projectiles
 
-import net.ccbluex.agent.simulation.PositionExtrapolation
+import net.ccbluex.liquidbounce.utils.entity.simulation.PositionExtrapolation
 import net.ccbluex.fastutil.component1
 import net.ccbluex.fastutil.component2
 import net.ccbluex.liquidbounce.features.module.modules.combat.aimbot.ModuleProjectileAimbot

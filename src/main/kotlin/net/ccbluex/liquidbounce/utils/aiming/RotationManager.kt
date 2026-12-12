@@ -31,7 +31,6 @@ import net.ccbluex.liquidbounce.event.events.TransferOrigin
 import net.ccbluex.liquidbounce.event.events.WorldChangeEvent
 import net.ccbluex.liquidbounce.event.events.WorldRenderEvent
 import net.ccbluex.liquidbounce.event.handler
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.ccbluex.liquidbounce.features.blink.BlinkManager
 import net.ccbluex.liquidbounce.features.module.modules.combat.backtrack.ModuleBacktrack
 import net.ccbluex.liquidbounce.features.module.modules.movement.ModuleFreeze
@@ -96,7 +95,6 @@ object RotationManager : ValueGroup("RotationManager"), EventListener {
     /**
      * The rotation we want to aim at. This DOES NOT mean that the server already received this rotation.
      */
-    @AddonApi
     var currentRotation: Rotation? = null
         private set(value) {
             lastRotation = if (value == null) {
@@ -122,7 +120,6 @@ object RotationManager : ValueGroup("RotationManager"), EventListener {
     private val freezing
         get() = ModuleFreeze.running
 
-    @AddonApi
     val serverRotation: Rotation
         get() = if (fakeLagging || freezing) theoreticalServerRotation else actualServerRotation
 
@@ -186,7 +183,6 @@ object RotationManager : ValueGroup("RotationManager"), EventListener {
         isNormalized = true
     )
 
-    @AddonApi
     @Suppress("LongParameterList")
     fun setRotationTarget(
         rotation: Rotation,
@@ -201,11 +197,9 @@ object RotationManager : ValueGroup("RotationManager"), EventListener {
         ), priority, provider)
     }
 
-    @AddonApi
     fun setRotationTarget(plan: RotationTarget, priority: Priority, provider: EventListener) =
         setRotationTarget(plan, priority.priority, provider)
 
-    @AddonApi
     fun setRotationTarget(plan: RotationTarget, priority: Int, provider: EventListener) {
         if (!allowedToUpdate()) {
             return

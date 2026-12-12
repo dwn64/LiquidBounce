@@ -22,23 +22,22 @@ package net.ccbluex.liquidbounce.utils.io
 import com.mojang.blaze3d.platform.NativeImage
 import net.ccbluex.liquidbounce.utils.render.toBufferedImage
 import net.minecraft.util.Util
-import okio.Buffer
 import org.lwjgl.sdl.SDLClipboard
 import org.lwjgl.sdl.SDL_ClipboardCleanupCallback
 import org.lwjgl.sdl.SDL_ClipboardDataCallback
 import org.lwjgl.system.MemoryUtil
 import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
+import java.nio.channels.Channels
 import java.util.concurrent.ConcurrentHashMap
 import javax.imageio.ImageIO
 
 private fun encodeClipboardData(image: NativeImage): ClipboardData {
-    // Windows: use image/bmp (24-bit BGR with a BITMAPFILEHEADER - SDL3's Windows backend
-    // translates it to CF_DIB). On other platforms SDL3 has no built-in BMP->CF_DIB mapping,
-    // so fall back to image/png, which requires the platform's native clipboard code to
-    // flatten aliased data (supported by X11/Wayland/org.kde.plasma clipboards; not verified).
     if (Util.getPlatform() != Util.OS.WINDOWS) {
-        return ClipboardData("image/png", Buffer().also(image::writeToChannel).readToNativeBuffer())
+        val output = ByteArrayOutputStream()
+        image.writeToChannel(Channels.newChannel(output))
+        return ClipboardData("image/png", output.toByteArray().toNativeBuffer())
     }
 
     val source = image.toBufferedImage()
@@ -48,11 +47,9 @@ private fun encodeClipboardData(image: NativeImage): ClipboardData {
         dispose()
     }
 
-    val bmp = Buffer().also { output ->
-        check(ImageIO.write(bmpImage, "bmp", output.outputStream())) { "No BMP image writer is available" }
-    }.readToNativeBuffer()
-
-    return ClipboardData("image/bmp", bmp)
+    val output = ByteArrayOutputStream()
+    check(ImageIO.write(bmpImage, "bmp", output)) { "No BMP image writer is available" }
+    return ClipboardData("image/bmp", output.toByteArray().toNativeBuffer())
 }
 
 fun clipboardSet(image: NativeImage): Boolean {
@@ -91,15 +88,10 @@ private class ClipboardData(
     }
 }
 
-private fun Buffer.readToNativeBuffer(): ByteBuffer {
-    require(size <= Int.MAX_VALUE) { "Clipboard content exceeds the maximum native buffer size" }
-
-    val buffer = MemoryUtil.memAlloc(size.toInt())
+private fun ByteArray.toNativeBuffer(): ByteBuffer {
+    val buffer = MemoryUtil.memAlloc(size)
     try {
-        while (buffer.hasRemaining()) {
-            check(read(buffer) > 0) { "Failed to read clipboard content" }
-        }
-        return buffer.flip()
+        return buffer.put(this).flip()
     } catch (throwable: Throwable) {
         MemoryUtil.memFree(buffer)
         throw throwable

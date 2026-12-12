@@ -18,7 +18,7 @@
  */
 package net.ccbluex.liquidbounce.utils.aiming.projectiles
 
-import net.ccbluex.agent.simulation.PositionExtrapolation
+import net.ccbluex.liquidbounce.utils.entity.simulation.PositionExtrapolation
 import net.ccbluex.liquidbounce.utils.render.trajectory.TrajectoryInfo
 import net.minecraft.world.entity.EntityDimensions
 import net.minecraft.world.entity.projectile.ProjectileUtil

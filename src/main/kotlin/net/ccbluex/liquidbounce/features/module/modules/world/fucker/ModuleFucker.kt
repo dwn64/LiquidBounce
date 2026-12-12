@@ -114,11 +114,7 @@ object ModuleFucker : ClientModule(
     }
 
     private val surroundings by boolean("Surroundings", true)
-    // Read by FuckerAutoWalk's tracker on the chunk scanner thread
-    private val targets by blocks("Targets", findBlocksEndingWith("_BED", "DRAGON_EGG").synchronized()).onChange {
-        FuckerAutoWalk.rescan()
-        it
-    }
+    private val targets by blocks("Targets", findBlocksEndingWith("_BED", "DRAGON_EGG").synchronized())
     private val delay by int("Delay", 0, 0..20, "ticks")
     private val action by enumChoice("Action", DestroyAction.DESTROY).apply(::tagBy)
     private val swingMode by enumChoice("SwingMode", SwingMode.DO_NOT_HIDE)
@@ -143,10 +139,6 @@ object ModuleFucker : ClientModule(
     private val progressRenderer = targetRenderer.tree(
         BreakingProgressRenderer(targetRenderer, this)
     )
-
-    init {
-        tree(FuckerAutoWalk)
-    }
 
     private val availableToolSlots
         get() = if (ModuleAutoTool.isInventoryConsidered) Slots.HotbarAndInventory else Slots.Hotbar

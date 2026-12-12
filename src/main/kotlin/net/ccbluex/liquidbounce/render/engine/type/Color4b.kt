@@ -24,7 +24,6 @@ import net.ccbluex.liquidbounce.annotations.ValueClassCandidate
 import java.awt.Color
 import java.lang.Math.fma
 import java.util.function.ToIntFunction
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.ccbluex.liquidbounce.utils.math.sq
 import net.minecraft.network.chat.TextColor
 import net.minecraft.util.ARGB
@@ -37,7 +36,6 @@ import kotlin.math.roundToInt
 
 @ValueClassCandidate
 @JvmRecord
-@AddonApi
 data class Color4b(val argb: Int) {
 
     @JvmOverloads

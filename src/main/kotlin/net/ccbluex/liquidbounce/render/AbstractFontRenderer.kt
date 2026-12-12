@@ -18,7 +18,6 @@
  */
 package net.ccbluex.liquidbounce.render
 
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.ccbluex.liquidbounce.features.module.modules.misc.nameprotect.sanitizeForeignInput
 import net.ccbluex.liquidbounce.render.engine.font.HorizontalAnchor
 import net.ccbluex.liquidbounce.render.engine.font.VerticalAnchor
@@ -37,7 +36,6 @@ import net.minecraft.util.FormattedCharSequence
  * match the protected names) - pass a sequence once the text is settled, or when it is measured before
  * it is drawn, to pay that only once.
  */
-@AddonApi
 abstract class AbstractFontRenderer {
 
     abstract val size: Float

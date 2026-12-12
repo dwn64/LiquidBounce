@@ -20,7 +20,7 @@ package net.ccbluex.liquidbounce.utils.inventory
 
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import net.ccbluex.liquidbounce.config.gson.interopGson
+import net.ccbluex.liquidbounce.config.gson.fileGson
 import net.ccbluex.liquidbounce.config.gson.publicGson
 import net.ccbluex.liquidbounce.test.MinecraftBootstrap
 import kotlin.test.Test
@@ -68,8 +68,8 @@ class InventoryConstraintsTest {
     }
 
     @Test
-    fun `settings the ClickGUI sends back keep their milliseconds`() {
-        val ranges = prepared(interopGson.toJson(InventoryConstraints()))
+    fun `saved configs keep their milliseconds`() {
+        val ranges = prepared(fileGson.toJson(InventoryConstraints()))
 
         assertEquals(100..200, ranges["ClickDelay"])
     }

@@ -33,7 +33,6 @@ import net.ccbluex.liquidbounce.config.types.list.MultiChoiceListValue
 import net.ccbluex.liquidbounce.config.types.list.Tagged
 import net.ccbluex.liquidbounce.event.EventManager
 import net.ccbluex.liquidbounce.event.events.ValueChangedEvent
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.ccbluex.liquidbounce.lang.translation
 import net.ccbluex.liquidbounce.utils.client.logger
 import net.ccbluex.liquidbounce.utils.text.toLowerCamelCase
@@ -56,7 +55,6 @@ val VALUE_NAME_ORDER: Comparator<in Value<*>> = compareBy(String.CASE_INSENSITIV
  * Value based on generics and support for readable names and descriptions.
  */
 @Suppress("TooManyFunctions")
-@AddonApi
 open class Value<T : Any>(
     @SerializedName("name") val name: String,
     @Exclude @ProtocolExclude val aliases: List<String> = emptyList(),
@@ -207,7 +205,6 @@ open class Value<T : Any>(
         else -> getValue()
     }
 
-    @AddonApi
     @JvmName("getValue")
     fun getValue(): Any = when (this) {
         is ModeValueGroup<*> -> activeMode.name
@@ -288,12 +285,10 @@ open class Value<T : Any>(
         notAnOption = true
     }
 
-    @AddonApi
     fun notPersistent() = apply {
         isPersistent = false
     }
 
-    @AddonApi
     fun visibleWhen(condition: BooleanSupplier) = apply {
         visibleCondition = condition
     }
@@ -301,7 +296,6 @@ open class Value<T : Any>(
     /**
      * Uses [text] instead of a translation key, for descriptions that come from outside LiquidBounce.
      */
-    @AddonApi
     fun literalDescription(text: Supplier<String?>) = apply {
         description = text
         hasLiteralDescription = true

@@ -20,9 +20,7 @@
 package net.ccbluex.liquidbounce.render.engine.font
 
 import net.ccbluex.liquidbounce.config.types.list.Tagged
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 
-@AddonApi
 enum class VerticalAnchor(override val tag: String) : Tagged {
     TOP("Top") {
         override fun anchorToDrawY(y: Float, height: Float, scale: Float): Float =

@@ -19,6 +19,7 @@
 
 package net.ccbluex.liquidbounce.features.module.modules.world.autofarm
 
+import net.ccbluex.liquidbounce.utils.block.state
 import net.ccbluex.liquidbounce.utils.client.world
 import net.minecraft.core.BlockPos
 import net.minecraft.tags.BlockTags
@@ -26,7 +27,6 @@ import net.minecraft.world.level.block.BambooStalkBlock
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.BonemealSource
-import net.minecraft.world.level.block.BonemealableBlock
 import net.minecraft.world.level.block.CactusBlock
 import net.minecraft.world.level.block.CocoaBlock
 import net.minecraft.world.level.block.CropBlock
@@ -38,9 +38,6 @@ import net.minecraft.world.level.block.SugarCaneBlock
 import net.minecraft.world.level.block.SweetBerryBushBlock
 import net.minecraft.world.level.block.state.BlockState
 
-/**
- * @see BonemealableBlock
- */
 internal fun BlockPos.canUseBoneMeal(state: BlockState): Boolean {
     return when (val block = state.block) {
         is CropBlock, is StemBlock, is CocoaBlock, is SweetBerryBushBlock ->
@@ -49,9 +46,19 @@ internal fun BlockPos.canUseBoneMeal(state: BlockState): Boolean {
     }
 }
 
-/**
- * Whether the block grows something to harvest once ripe, see [net.ccbluex.agent.skills.farm.Crops.isRipe].
- */
+internal fun BlockPos.isRipeCrop(state: BlockState): Boolean {
+    return when (val block = state.block) {
+        is CropBlock -> block.isMaxAge(state)
+        is NetherWartBlock -> state.getValue(NetherWartBlock.AGE) >= NetherWartBlock.MAX_AGE
+        is CocoaBlock -> state.getValue(CocoaBlock.AGE) >= CocoaBlock.MAX_AGE
+        is SweetBerryBushBlock -> state.getValue(SweetBerryBushBlock.AGE) >= SweetBerryBushBlock.MAX_AGE
+        is PumpkinBlock, Blocks.MELON -> true
+        is SugarCaneBlock, is CactusBlock, is BambooStalkBlock, is KelpPlantBlock ->
+            below().state?.block === block
+        else -> false
+    }
+}
+
 private val Block.isHarvestable: Boolean
     get() = when (this) {
         is PumpkinBlock, is CropBlock, is NetherWartBlock, is CocoaBlock, is SweetBerryBushBlock,
@@ -65,12 +72,6 @@ inline val BlockState.supportsCocoa: Boolean get() = `is`(BlockTags.SUPPORTS_COC
 
 inline val BlockState.supportsNetherWart: Boolean get() = `is`(BlockTags.SUPPORTS_NETHER_WART)
 
-/**
- * Whether the position holding this state can ever be tracked by [AutoFarmBlockTracker].
- *
- * Air is deliberately not a candidate: a plantable position is reported through the block it
- * relies on, which this predicate matches instead.
- */
 fun BlockState.isAutoFarmCandidate(): Boolean =
     block.isHarvestable ||
         block is StemBlock ||

@@ -26,8 +26,6 @@ import net.ccbluex.fastutil.mapToArray
 import net.ccbluex.liquidbounce.render.engine.type.Color4b
 import net.ccbluex.liquidbounce.utils.client.randomUsername
 import net.ccbluex.liquidbounce.utils.kotlin.unmodifiable
-import org.ahocorasick.trie.Emit
-import org.ahocorasick.trie.Trie
 import org.apache.commons.codec.digest.DigestUtils
 import kotlin.random.Random
 
@@ -45,7 +43,7 @@ private const val REPLACEMENT_CACHE_SIZE = 512
 /**
  * Matches found by [NameProtectMappings.findReplacements], sorted by start index.
  */
-typealias Replacements = List<Pair<Emit, NameProtectMappings.MappingData>>
+typealias Replacements = List<Pair<NameProtectEmit, NameProtectMappings.MappingData>>
 
 fun interface ColorGetter {
     operator fun invoke(): Color4b
@@ -125,7 +123,7 @@ class NameProtectMappings {
 
         currentMapping[username.first] = MappingData(username.second, coloringInfo.username)
 
-        val matcher = Trie.builder().addKeywords(currentMapping.keys).ignoreOverlaps().build()
+        val matcher = NameProtectTrie(currentMapping.keys)
 
         this.replacementInstructions = ReplacementInstructions(matcher, currentMapping)
     }
@@ -149,9 +147,9 @@ class NameProtectMappings {
      * Immutable, so it can be swapped in for readers as a whole. The memoized matches are tied to
      * this instance, which makes them expire exactly when the mappings are rebuilt.
      */
-    private class ReplacementInstructions(val matcher: Trie, val replacements: Map<String, MappingData>) {
+    private class ReplacementInstructions(val matcher: NameProtectTrie, val replacements: Map<String, MappingData>) {
         private val cache = LfuCache<CharSequence, Replacements>(REPLACEMENT_CACHE_SIZE)
-        private val order = Comparator.comparingInt<Pair<Emit, *>> { it.first.start }
+        private val order = Comparator.comparingInt<Pair<NameProtectEmit, *>> { it.first.start }
 
         fun match(text: CharSequence): Replacements =
             matcher.parseText(text)

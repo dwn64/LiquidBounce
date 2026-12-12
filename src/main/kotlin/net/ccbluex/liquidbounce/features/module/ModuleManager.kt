@@ -31,7 +31,6 @@ import net.ccbluex.liquidbounce.event.events.WorldChangeEvent
 import net.ccbluex.liquidbounce.event.handler
 import net.ccbluex.liquidbounce.event.sequenceHandler
 import net.ccbluex.liquidbounce.event.tickUntil
-import net.ccbluex.liquidbounce.features.addon.AddonApi
 import net.ccbluex.liquidbounce.features.module.modules.combat.ModuleAimbot
 import net.ccbluex.liquidbounce.features.module.modules.combat.ModuleAutoLeave
 import net.ccbluex.liquidbounce.features.module.modules.combat.ModuleAutoRod
@@ -56,7 +55,6 @@ import net.ccbluex.liquidbounce.features.module.modules.combat.crystalaura.Modul
 import net.ccbluex.liquidbounce.features.module.modules.combat.elytratarget.ModuleElytraTarget
 import net.ccbluex.liquidbounce.features.module.modules.combat.killaura.ModuleKillAura
 import net.ccbluex.liquidbounce.features.module.modules.combat.spearkill.ModuleSpearKill
-import net.ccbluex.liquidbounce.features.module.modules.combat.tpaura.ModuleTpAura
 import net.ccbluex.liquidbounce.features.module.modules.combat.velocity.ModuleVelocity
 import net.ccbluex.liquidbounce.features.module.modules.exploit.ModuleAbortBreaking
 import net.ccbluex.liquidbounce.features.module.modules.exploit.ModuleAntiHunger
@@ -76,7 +74,6 @@ import net.ccbluex.liquidbounce.features.module.modules.exploit.ModulePlugins
 import net.ccbluex.liquidbounce.features.module.modules.exploit.ModulePortalMenu
 import net.ccbluex.liquidbounce.features.module.modules.exploit.ModuleResetVL
 import net.ccbluex.liquidbounce.features.module.modules.exploit.ModuleSleepWalker
-import net.ccbluex.liquidbounce.features.module.modules.exploit.ModuleTeleportReach
 import net.ccbluex.liquidbounce.features.module.modules.exploit.ModuleVehicleOneHit
 import net.ccbluex.liquidbounce.features.module.modules.exploit.ModuleYggdrasilSignatureFix
 import net.ccbluex.liquidbounce.features.module.modules.exploit.disabler.ModuleDisabler
@@ -93,7 +90,6 @@ import net.ccbluex.liquidbounce.features.module.modules.`fun`.notebot.ModuleNote
 import net.ccbluex.liquidbounce.features.module.modules.misc.ModuleAntiCheatDetect
 import net.ccbluex.liquidbounce.features.module.modules.misc.ModuleAntiStaff
 import net.ccbluex.liquidbounce.features.module.modules.misc.ModuleAutoAccount
-import net.ccbluex.liquidbounce.features.module.modules.misc.ModuleAutoChatGame
 import net.ccbluex.liquidbounce.features.module.modules.misc.ModuleAutoConfig
 import net.ccbluex.liquidbounce.features.module.modules.misc.ModuleAutoPearl
 import net.ccbluex.liquidbounce.features.module.modules.misc.ModuleBetterTab
@@ -470,7 +466,6 @@ object ModuleManager : EventListener, Collection<ClientModule> by modules {
             ModuleCriticals,
             ModuleHitbox,
             ModuleKillAura,
-            ModuleTpAura,
             ModuleSuperKnockback,
             ModuleTickBase,
             ModuleVelocity,
@@ -506,7 +501,6 @@ object ModuleManager : EventListener, Collection<ClientModule> by modules {
             ModuleVehicleOneHit,
             ModuleServerCrasher,
             ModuleDupe,
-            ModuleTeleportReach,
             ModuleOldRegen,
             ModulePhase,
             ModuleYggdrasilSignatureFix,
@@ -539,7 +533,6 @@ object ModuleManager : EventListener, Collection<ClientModule> by modules {
             ModuleAutoAccount,
             ModuleTeams,
             ModuleElytraSwap,
-            ModuleAutoChatGame,
             ModuleReportHelper,
             ModuleTargetLock,
             ModuleAutoPearl,
@@ -745,7 +738,6 @@ object ModuleManager : EventListener, Collection<ClientModule> by modules {
         modules.clear()
     }
 
-    @AddonApi
     operator fun get(moduleName: String) = modules.find { it.name.equals(moduleName, true) }
 
 }
